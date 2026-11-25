@@ -4,7 +4,7 @@
 `timescale 1ns / 1ps
 module tb_uart_parser;
     parameter integer BAUD_PPM = 0;
-    localparam MAXB = 65536, MAXP = 65536;
+    localparam MAXB = 1 << 18, MAXP = 1 << 17;   // gen_vectors.py checks these too
     // 1 / 230400 s = 4340.28 ns
     localparam real BIT_NS = 4340.278 * (1.0 + BAUD_PPM / 1.0e6);
 
@@ -47,18 +47,32 @@ module tb_uart_parser;
         end
     endtask
 
+    task need(input integer ok, input [8*24-1:0] what);
+        if (!ok) begin
+            $display("FAIL: cannot read vectors/%0s (run gen_vectors.py)", what);
+            $finish;
+        end
+    endtask
+
     initial begin
         $readmemh("vectors/stream.hex", stream);
-        fd = $fopen("vectors/uart_prefix.txt", "r");
+        fd = $fopen("vectors/uart_prefix.txt", "r");  need(fd != 0, "uart_prefix.txt");
         r = $fscanf(fd, "%d %d", n_bytes, n_exp); $fclose(fd);
-        fd = $fopen("vectors/expected.hex", "r");
+        need(r == 2 && n_bytes > 0 && n_exp > 0, "uart_prefix.txt");
+        $display("tb_uart_parser BAUD_PPM=%0d: %0d bytes, %0d expected points",
+                 BAUD_PPM, n_bytes, n_exp);
+        if (n_bytes > MAXB || n_exp > MAXP) begin
+            $display("FAIL: vectors exceed the testbench arrays (%0d bytes, %0d points)",
+                     n_bytes, n_exp);
+            $finish;
+        end
+        fd = $fopen("vectors/expected.hex", "r");     need(fd != 0, "expected.hex");
         for (i = 0; i < n_exp; i = i + 1) begin
             r = $fscanf(fd, "%h %h %h %h\n", a, d, it, l);
+            need(r == 4, "expected.hex");
             e_ang[i] = a; e_dst[i] = d; e_int[i] = it; e_lst[i] = l;
         end
         $fclose(fd);
-        $display("tb_uart_parser BAUD_PPM=%0d: %0d bytes, %0d expected points",
-                 BAUD_PPM, n_bytes, n_exp);
 
         #100 rst = 0;
         #1000;

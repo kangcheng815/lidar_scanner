@@ -4,19 +4,31 @@ Lets the FPGA parser be tested on the Nexys A7 before the real sensor arrives.
 The board's USB-UART bridge shows up as a COM port; this script writes to it at
 230400 baud and the FPGA receives on UART_TXD_IN.
 
-Simulated scene: the sensor sits inside a rectangular room with one round
-pillar. With --wobble the front wall (0 deg) slowly moves between 800 and
-1200 mm so the 7-segment reading visibly changes.
+Simulated scene: a rectangular room with one round pillar, described in world
+coordinates (mm) with x = front, y = left of the default station at (0, 0).
+With --wobble the front wall slowly moves between 800 and 1200 mm so the
+7-segment reading visibly changes.
+
+Angles grow clockwise seen from the top cover, like the real LD14P (manual
+section 3, confirmed on the sensor 2026-11-22): 0 deg = front (+x), 90 deg =
+the sensor's right (-y).
+
+--pose X Y H puts the sensor at world (X, Y) mm with its 0 deg direction at
+heading H deg (counter-clockwise from +x, SPEC algorithm C), so several dumps
+of the same room can be merged with merge_2d.py. --noise adds Gaussian range
+noise (mm); --dropout makes that fraction of points return distance 0.
 
 Examples:
   python fake_lidar.py --port COM5
   python fake_lidar.py --port COM5 --wobble
   python fake_lidar.py --dump fake.bin --seconds 2     (no port: write to file)
   python ld14p_model.py fake.bin                        (check the dump)
+  python fake_lidar.py --dump st2.bin --seconds 3 --pose -1000 300 90 --noise 10
 """
 
 import argparse
 import math
+import random
 import time
 
 from ld14p_model import build_packet
@@ -27,22 +39,23 @@ PTS = 12
 
 
 def room_distance(theta_deg, front_mm, args):
-    """Ray-cast from the origin; returns (dist_mm, intensity)."""
-    t = math.radians(theta_deg)
-    dx, dy = math.cos(t), math.sin(t)
+    """Ray-cast from the sensor at args.pose; returns (dist_mm, intensity)."""
+    sx, sy, heading = args.pose
+    t = math.radians(theta_deg - heading)
+    dx, dy = math.cos(t), -math.sin(t)   # clockwise sensor angle -> world direction
     best = 1e9
-    # walls: x = front, x = -back, y = left, y = -right
+    # walls: x = front, x = -back, y = left, y = -right (world, mm)
     if dx > 1e-9:
-        best = min(best, front_mm / dx)
+        best = min(best, (front_mm - sx) / dx)
     if dx < -1e-9:
-        best = min(best, -args.back / dx)
+        best = min(best, (-args.back - sx) / dx)
     if dy > 1e-9:
-        best = min(best, args.left / dy)
+        best = min(best, (args.left - sy) / dy)
     if dy < -1e-9:
-        best = min(best, -args.right / dy)
+        best = min(best, (-args.right - sy) / dy)
     inten = 180
-    # pillar (circle) at (px, py) radius pr
-    px, py, pr = args.pillar_x, args.pillar_y, args.pillar_r
+    # pillar (circle) at (px, py) radius pr, relative to the sensor
+    px, py, pr = args.pillar_x - sx, args.pillar_y - sy, args.pillar_r
     b = dx * px + dy * py
     c = px * px + py * py - pr * pr
     disc = b * b - c
@@ -70,9 +83,31 @@ def main():
     ap.add_argument("--wobble", action="store_true", help="move the front wall 800..1200 mm")
     ap.add_argument("--bad-crc-every", type=int, default=0,
                     help="corrupt the CRC of every Nth packet (0 = never)")
+    ap.add_argument("--pose", type=float, nargs=3, default=[0.0, 0.0, 0.0],
+                    metavar=("X", "Y", "H"),
+                    help="sensor position (mm) and heading (deg, counter-clockwise from +x)")
+    ap.add_argument("--noise", type=float, default=0.0, help="range noise sigma, mm")
+    ap.add_argument("--dropout", type=float, default=0.0,
+                    help="fraction of points returned as distance 0 (no return)")
+    ap.add_argument("--seed", type=int, default=1, help="random seed for --noise/--dropout")
     args = ap.parse_args()
     if not args.port and not args.dump:
         ap.error("give --port and/or --dump")
+    sx, sy, _ = args.pose
+    front_min = 800 if args.wobble else args.front     # --wobble moves it to 800..1200
+    if not (-args.back < sx < front_min and -args.right < sy < args.left):
+        ap.error("--pose must be inside the room")
+    if math.hypot(sx - args.pillar_x, sy - args.pillar_y) <= args.pillar_r:
+        ap.error("--pose is inside the pillar")
+    rnd = random.Random(args.seed)
+
+    def measure(theta, front):
+        d, inten = room_distance(theta, front, args)
+        if args.dropout and rnd.random() < args.dropout:
+            return 0, 0
+        if args.noise:
+            d = int(round(d + rnd.gauss(0.0, args.noise)))
+        return max(1, min(d, 65535)), inten
 
     ser = None
     if args.port:
@@ -93,7 +128,7 @@ def main():
             front = args.front
             if args.wobble:
                 front = 1000 + 200 * math.sin(2 * math.pi * now / 10.0)
-            pts = [room_distance(angle + i * deg_per_sample, front, args) for i in range(PTS)]
+            pts = [measure(angle + i * deg_per_sample, front) for i in range(PTS)]
             start = int(round(angle * 100)) % 36000
             end = int(round((angle + (PTS - 1) * deg_per_sample) * 100)) % 36000
             bad = args.bad_crc_every and n % args.bad_crc_every == args.bad_crc_every - 1

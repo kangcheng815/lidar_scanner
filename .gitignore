@@ -6,6 +6,7 @@ sim/*.pb
 sim/*.jou
 sim/*.wdb
 build/out_game/
+build/out_m1/
 build/*.log
 build/.Xil/
 __pycache__/
@@ -22,3 +23,6 @@ data/room.ply
 
 # vendor documents: keep locally, do not redistribute
 reference/
+
+# raw LiDAR recordings from tools/ld14p_capture.py (copy a short one into sim/ if a test needs it)
+captures/

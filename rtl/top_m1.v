@@ -6,7 +6,7 @@
 //   SW[15] = 0  input from the USB-UART (PC running tools/fake_lidar.py)
 //   SW[15] = 1  input from PMOD JD pin 1 (real LD14P Tx)
 //
-//   7-seg digits 4..0  distance near 0 deg, mm
+//   7-seg digits 4..0  distance near 0 deg, mm (last revolution with a return)
 //   7-seg digits 7..5  CRC + range error count (saturates at 999)
 //   LED[0]  toggles every 32 good packets (about 10 Hz with a real sensor)
 //   LED[1]  sticky: CRC error seen
@@ -57,7 +57,9 @@ module top_m1 (
         .speed(speed), .timestamp(timestamp)
     );
 
-    // first point within +-1 deg of 0 each revolution; re-armed on the far side
+    // first point with a return (distance 0 = none, about 10 % of real points)
+    // within +-1 deg of 0 each revolution; re-armed on the far side. A
+    // revolution without a return near 0 deg keeps the previous reading.
     reg [15:0] front_dist;
     reg        captured;
     always @(posedge clk) begin
@@ -66,7 +68,7 @@ module top_m1 (
             captured   <= 1'b0;
         end else if (pt_valid) begin
             if (pt_angle < 16'd100 || pt_angle >= 16'd35900) begin
-                if (!captured) begin
+                if (!captured && pt_dist != 16'd0) begin
                     front_dist <= pt_dist;
                     captured   <= 1'b1;
                 end

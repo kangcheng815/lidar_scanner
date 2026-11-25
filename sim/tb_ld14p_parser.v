@@ -4,7 +4,7 @@
 `timescale 1ns / 1ps
 module tb_ld14p_parser;
     parameter GAP = 40;
-    localparam MAXB = 65536, MAXP = 65536;
+    localparam MAXB = 1 << 18, MAXP = 1 << 17;   // gen_vectors.py checks these too
 
     reg clk = 0, rst = 1;
     always #5 clk = ~clk;
@@ -33,12 +33,21 @@ module tb_ld14p_parser;
     integer got = 0, errors = 0, n_ok = 0, n_crc = 0, n_rng = 0;
     reg [15:0] a, d; reg [7:0] it; reg l;
 
+    task need(input integer ok, input [8*24-1:0] what);
+        if (!ok) begin
+            $display("FAIL: cannot read vectors/%0s (run gen_vectors.py)", what);
+            $finish;
+        end
+    endtask
+
     initial begin
         $readmemh("vectors/stream.hex", stream);
-        fd = $fopen("vectors/stream_len.txt", "r");   r = $fscanf(fd, "%d", n_bytes); $fclose(fd);
-        fd = $fopen("vectors/summary.txt", "r");
+        fd = $fopen("vectors/stream_len.txt", "r");   need(fd != 0, "stream_len.txt");
+        r = $fscanf(fd, "%d", n_bytes); $fclose(fd);  need(r == 1 && n_bytes > 0, "stream_len.txt");
+        fd = $fopen("vectors/summary.txt", "r");      need(fd != 0, "summary.txt");
         r = $fscanf(fd, "%d %d %d", exp_good, exp_crc, exp_rng); $fclose(fd);
-        fd = $fopen("vectors/expected.hex", "r");
+        need(r == 3, "summary.txt");
+        fd = $fopen("vectors/expected.hex", "r");     need(fd != 0, "expected.hex");
         n_exp = 0;
         while (!$feof(fd)) begin
             r = $fscanf(fd, "%h %h %h %h\n", a, d, it, l);
@@ -49,6 +58,12 @@ module tb_ld14p_parser;
         end
         $fclose(fd);
         $display("tb_ld14p_parser GAP=%0d: %0d bytes, %0d expected points", GAP, n_bytes, n_exp);
+        need(n_exp > 0, "expected.hex");
+        if (n_bytes > MAXB || n_exp > MAXP) begin
+            $display("FAIL: vectors exceed the testbench arrays (%0d bytes, %0d points)",
+                     n_bytes, n_exp);
+            $finish;
+        end
 
         repeat (5) @(posedge clk);
         rst <= 0;
