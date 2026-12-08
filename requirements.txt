@@ -1,0 +1,5 @@
+# Python dependencies for tools/ and sim/*.py
+numpy
+scipy        # scan3d_hand.py build
+matplotlib   # plots in ld14p_capture.py, merge_2d.py, scan3d_hand.py
+pyserial     # serial port access (LiDAR capture, fake_lidar.py --port)
