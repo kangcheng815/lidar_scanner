@@ -85,7 +85,17 @@ python tools/scan3d_hand.py build captures/fake3d.json
 
 ### Simulation
 
-Needs Vivado (xsim), Python and PowerShell. The scripts assume Windows with Vivado at `D:\Xilinx\Vivado\2024.2\bin`; set `VIVADO_BIN` if yours is elsewhere.
+**macOS and Ubuntu** use Icarus Verilog. Set up the Python tools above first.
+
+```
+brew install icarus-verilog      # macOS
+sudo apt install iverilog        # Ubuntu
+
+bash sim/run_game_sim.sh         # game
+bash sim/run_sim.sh              # milestone 1
+```
+
+**Windows** uses Vivado (xsim), Python and PowerShell. The scripts assume Vivado is at `D:\Xilinx\Vivado\2024.2\bin`; set `VIVADO_BIN` if yours is elsewhere.
 
 ```
 powershell -ExecutionPolicy Bypass -File sim\run_game_sim.ps1   # game
