@@ -115,6 +115,7 @@ vivado -mode batch -source program_game.tcl
 
 # milestone 1
 vivado -mode batch -source build_m1.tcl -tclargs bit
+chiang: & 'C:\Xilinx\Vivado\2024.2\bin\vivado.bat' -mode batch -source build_m1.tcl -tclargs bit 
 vivado -mode batch -source program_m1.tcl
 ```
 

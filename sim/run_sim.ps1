@@ -14,7 +14,7 @@
 # 'Continue': under 'Stop', PowerShell 5.1 turns any stderr line of a native tool
 # into an exception. Failures are caught through exit codes and result lines.
 $ErrorActionPreference = 'Continue'
-$viv = if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\Xilinx\Vivado\2024.2\bin' }
+$viv = if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { "C:\Xilinx\Vivado\2024.2\bin" }
 $sim = $PSScriptRoot
 $rtl = Join-Path $sim '..\rtl'
 Set-Location $sim

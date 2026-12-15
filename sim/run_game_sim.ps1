@@ -10,7 +10,7 @@
 # Frames and VGA captures are left in sim\out as PNG.
 
 $ErrorActionPreference = 'Stop'
-$viv = if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { 'D:\Xilinx\Vivado\2024.2\bin' }
+$viv = if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { "C:\Xilinx\Vivado\2024.2\bin" }
 $sim = $PSScriptRoot
 $rtl = Join-Path $sim '..\rtl'
 $tools = Join-Path $sim '..\tools'
