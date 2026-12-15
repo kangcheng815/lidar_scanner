@@ -4,7 +4,7 @@
 // 0 deg on the 7-segment display.
 //
 //   SW[15] = 0  input from the USB-UART (PC running tools/fake_lidar.py)
-//   SW[15] = 1  input from PMOD JD pin 1 (real LD14P Tx)
+//   SW[15] = 1  input from PMOD JA pin 1 (real LD14P Tx)
 //
 //   7-seg digits 4..0  distance near 0 deg, mm (last revolution with a return)
 //   7-seg digits 7..5  CRC + range error count (saturates at 999)
@@ -21,7 +21,7 @@ module top_m1 (
     input  wire        CPU_RESETN,
     input  wire [15:0] SW,
     input  wire        UART_TXD_IN,  // from the USB-UART bridge (PC -> FPGA)
-    input  wire        JD1,          // LD14P Tx
+    input  wire        LIDAR_TX,     // LD14P Tx, PMOD JA pin 1
     output wire [15:0] LED,
     output wire [7:0]  AN,
     output wire        CA, CB, CC, CD, CE, CF, CG, DP
@@ -36,7 +36,7 @@ module top_m1 (
     // switches are slow; one register is enough to avoid using them raw
     reg src_sel = 1'b0;
     always @(posedge clk) src_sel <= SW[15];
-    wire rx = src_sel ? JD1 : UART_TXD_IN;
+    wire rx = src_sel ? LIDAR_TX : UART_TXD_IN;
 
     wire [7:0] rx_byte;
     wire       rx_valid, rx_ferr;
