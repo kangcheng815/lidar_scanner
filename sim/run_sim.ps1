@@ -45,7 +45,9 @@ try {
         @{ top = 'tb_ld14p_parser'; gen = 'GAP=6';           name = 'parser_gap6' },
         @{ top = 'tb_uart_parser';  gen = 'BAUD_PPM=0';      name = 'uart_nominal' },
         @{ top = 'tb_uart_parser';  gen = 'BAUD_PPM=25000';  name = 'uart_slow2.5pct' },
-        @{ top = 'tb_uart_parser';  gen = 'BAUD_PPM=-25000'; name = 'uart_fast2.5pct' }
+        @{ top = 'tb_uart_parser';  gen = 'BAUD_PPM=-25000'; name = 'uart_fast2.5pct' },
+        @{ top = 'tb_uart_parser';  gen = 'GLITCH_NS=210';   name = 'uart_glitch210ns' },
+        @{ top = 'tb_uart_parser';  gen = 'GLITCH_NS=400';   name = 'uart_glitch400ns' }
     )
     $top = @(
         @{ top = 'tb_top_m1'; gen = 'SRC=0'; name = 'top_m1_usb_uart' },

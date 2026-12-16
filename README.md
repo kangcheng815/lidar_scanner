@@ -12,6 +12,7 @@ The FPGA side currently has two **independent** designs, each with its own top l
 |---|---|---|
 | Game | `rtl/top_game.v` | Hide-and-seek on a synthetic room stored in on-chip ROM, with VGA output and USB mouse |
 | Milestone 1 | `rtl/top_m1.v` | Parses LD14P LiDAR packets and shows the distance near 0° on the 7-segment display |
+| USB bridge | `rtl/top_usb.v` | Milestone 1 plus: the LD14P on PMOD JA reaches the PC through the board's USB-UART, so `tools/ld14p_capture.py` works on the board's COM port |
 
 Stepper control, coordinate conversion, DDR2 point storage and the camera are specified but not yet implemented in RTL. The PC tools in `tools/` prototype the scanning side in the meantime.
 
@@ -38,6 +39,8 @@ Stepper control, coordinate conversion, DDR2 point storage and the camera are sp
 - `ram_qvga.v`: 320×240 frame and depth buffer memory
 
 **Milestone 1:** `top_m1` connects `uart_rx.v` and `ld14p_parser.v`.
+
+**USB bridge:** `top_usb` contains `top_m1` and adds a second `uart_rx.v`, a small FIFO and `uart_tx.v` towards the PC; PC commands go to the LD14P Rx only while SW[15] and SW[14] are on.
 
 **Shared:** `seg7_driver.v` and `bin2bcd16.v` drive the 7-segment display.
 
@@ -100,6 +103,7 @@ bash sim/run_sim.sh              # milestone 1
 ```
 powershell -ExecutionPolicy Bypass -File sim\run_game_sim.ps1   # game
 powershell -ExecutionPolicy Bypass -File sim\run_sim.ps1        # milestone 1
+powershell -ExecutionPolicy Bypass -File sim\run_usb_sim.ps1    # USB bridge
 ```
 
 ### Build and program the board
@@ -116,6 +120,11 @@ vivado -mode batch -source program_game.tcl
 # milestone 1
 vivado -mode batch -source build_m1.tcl -tclargs bit
 vivado -mode batch -source program_m1.tcl
+
+# USB bridge (LD14P Tx on JA pin 1, Rx on JA pin 2), then on the PC:
+#   python tools/ld14p_capture.py --port COMx
+vivado -mode batch -source build_usb.tcl -tclargs bit
+vivado -mode batch -source program_usb.tcl
 ```
 
 Leave out `-tclargs bit` to stop after synthesis and reports. `program_game.tcl -tclargs flash` also writes the on-board flash so the game starts at power-on (set jumper JP1 to QSPI).

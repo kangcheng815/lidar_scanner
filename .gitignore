@@ -7,6 +7,8 @@ sim/*.jou
 sim/*.wdb
 build/out_game/
 build/out_m1/
+build/out_motor/
+build/out_usb/
 build/*.log
 build/.Xil/
 __pycache__/

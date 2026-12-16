@@ -65,11 +65,11 @@ set_property -dict { PACKAGE_PIN U13 IOSTANDARD LVCMOS33 } [get_ports { AN[7] }]
 ## USB-UART bridge: PC transmits, FPGA receives on this pin
 set_property -dict { PACKAGE_PIN C4  IOSTANDARD LVCMOS33 } [get_ports { UART_TXD_IN }]
 
-## PMOD JD pin 1: LD14P Tx. Pull-up keeps the line idle when nothing is plugged in.
-set_property -dict { PACKAGE_PIN H4  IOSTANDARD LVCMOS33 PULLUP true } [get_ports { JD1 }]
+## PMOD JA pin 1: LD14P Tx (moved from JD pin 1 on 2026-12-15). Pull-up keeps the line idle when nothing is plugged in.
+set_property -dict { PACKAGE_PIN C17 IOSTANDARD LVCMOS33 PULLUP true } [get_ports { LIDAR_TX }]
 
 ## Asynchronous inputs; they are synchronized in the RTL.
-set_false_path -from [get_ports { CPU_RESETN SW[*] UART_TXD_IN JD1 }]
+set_false_path -from [get_ports { CPU_RESETN SW[*] UART_TXD_IN LIDAR_TX }]
 
 ## Bitstream settings
 set_property CFGBVS VCCO [current_design]

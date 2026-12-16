@@ -49,6 +49,8 @@ run bin2bcd16 tb_bin2bcd16
 parser_runs synthetic
 run synthetic_uart_slow2.5pct tb_uart_parser BAUD_PPM=25000
 run synthetic_uart_fast2.5pct tb_uart_parser BAUD_PPM=-25000
+run synthetic_uart_glitch210ns tb_uart_parser GLITCH_NS=210
+run synthetic_uart_glitch400ns tb_uart_parser GLITCH_NS=400
 run synthetic_top_m1_usb_uart tb_top_m1 SRC=0
 run synthetic_top_m1_jd1      tb_top_m1 SRC=1
 

@@ -1,9 +1,16 @@
 // Bit-level testbench: serializes the first bytes of stream.hex as 8N1 UART
 // frames (back to back, one stop bit) into uart_rx + ld14p_parser at 100 MHz,
 // with the PC's bit period scaled by BAUD_PPM (e.g. +20000 = 2 % slow).
+// GLITCH_NS > 0 adds two inverted pulses of that width to every bit (start,
+// data and stop): one 60 ns after the bit's edge (edge bounce) and one at a
+// random place later in the bit (fixed seed), which often lands on the
+// receiver's sampling point. This mimics the 110-210 ns glitches measured on
+// the real LD14P link; with the glitch filter off (FILT_CLKS = 0) these runs
+// fail.
 `timescale 1ns / 1ps
 module tb_uart_parser;
     parameter integer BAUD_PPM = 0;
+    parameter integer GLITCH_NS = 0;
     localparam MAXB = 1 << 18, MAXP = 1 << 17;   // gen_vectors.py checks these too
     // 1 / 230400 s = 4340.28 ns
     localparam real BIT_NS = 4340.278 * (1.0 + BAUD_PPM / 1.0e6);
@@ -36,14 +43,35 @@ module tb_uart_parser;
     integer got = 0, errors = 0, n_ferr = 0, n_rxb = 0;
     reg [15:0] a, d; reg [7:0] it; reg l;
 
+    // one bit period at level v, with the glitches described above
+    integer seed = 12345;
+    real    t_spike;  // start of the random glitch, ns after the bit's edge
+    task send_bit(input v);
+        begin
+            rx = v;
+            if (GLITCH_NS > 0) begin
+                // keep the random glitch at least 600 ns clear of the edge
+                // bounce and 100 ns clear of the bit's end
+                t_spike = 60 + GLITCH_NS + 600 +
+                          ($unsigned($random(seed)) % 1000) / 1000.0 *
+                          (BIT_NS - 2 * GLITCH_NS - 760);
+                #60;                               rx = ~v;
+                #(GLITCH_NS);                      rx = v;
+                #(t_spike - 60 - GLITCH_NS);       rx = ~v;
+                #(GLITCH_NS);                      rx = v;
+                #(BIT_NS - t_spike - GLITCH_NS);
+            end else
+                #(BIT_NS);
+        end
+    endtask
+
     task send_byte(input [7:0] v);
         integer j;
         begin
-            rx = 1'b0; #(BIT_NS);
-            for (j = 0; j < 8; j = j + 1) begin
-                rx = v[j]; #(BIT_NS);
-            end
-            rx = 1'b1; #(BIT_NS);
+            send_bit(1'b0);
+            for (j = 0; j < 8; j = j + 1)
+                send_bit(v[j]);
+            send_bit(1'b1);
         end
     endtask
 
@@ -59,8 +87,8 @@ module tb_uart_parser;
         fd = $fopen("vectors/uart_prefix.txt", "r");  need(fd != 0, "uart_prefix.txt");
         r = $fscanf(fd, "%d %d", n_bytes, n_exp); $fclose(fd);
         need(r == 2 && n_bytes > 0 && n_exp > 0, "uart_prefix.txt");
-        $display("tb_uart_parser BAUD_PPM=%0d: %0d bytes, %0d expected points",
-                 BAUD_PPM, n_bytes, n_exp);
+        $display("tb_uart_parser BAUD_PPM=%0d GLITCH_NS=%0d: %0d bytes, %0d expected points",
+                 BAUD_PPM, GLITCH_NS, n_bytes, n_exp);
         if (n_bytes > MAXB || n_exp > MAXP) begin
             $display("FAIL: vectors exceed the testbench arrays (%0d bytes, %0d points)",
                      n_bytes, n_exp);

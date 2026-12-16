@@ -2,7 +2,7 @@
 //
 // Sends the first bytes of vectors/stream.hex as back-to-back 8N1 frames at
 // 230400 baud into the selected input (SRC = 0: UART_TXD_IN with SW[15] = 0,
-// the PC path; SRC = 1: JD1 with SW[15] = 1, the LD14P path; the other input
+// the PC path; SRC = 1: LIDAR_TX (PMOD JA pin 1) with SW[15] = 1, the LD14P path; the other input
 // is held low so a wrong input select breaks the run), then one frame with a
 // low stop bit. Checks against vectors/top_m1.txt (written by gen_vectors.py):
 //   - every 0 deg reading, in order: front_dist each time a revolution's
@@ -33,7 +33,7 @@ module tb_top_m1;
     wire        CA, CB, CC, CD, CE, CF, CG, DP;
     top_m1 dut (
         .CLK100MHZ(clk), .CPU_RESETN(resetn), .SW({SRC[0], 15'd0}),
-        .UART_TXD_IN(SRC ? 1'b0 : line), .JD1(SRC ? line : 1'b0),
+        .UART_TXD_IN(SRC ? 1'b0 : line), .LIDAR_TX(SRC ? line : 1'b0),
         .LED(LED), .AN(AN),
         .CA(CA), .CB(CB), .CC(CC), .CD(CD), .CE(CE), .CF(CF), .CG(CG), .DP(DP)
     );
