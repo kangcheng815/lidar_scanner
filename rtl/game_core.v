@@ -159,6 +159,7 @@ module game_core #(
         .hit_a(hit_a), .hit_b(hit_b), .pick_body(pick_body),
         .pick_ox(pick_ox), .pick_oy(pick_oy), .pick_oz(pick_oz),
         .pt_addr(pt_addr), .pt_data(pt_q),
+        .stream_valid(1'b0), .stream_last(1'b0), .stream_ready(),
         .body_addr(body_addr), .body_data(body_q),
         .fb_we(fb_we), .fb_addr(fb_waddr), .fb_data(fb_wdata),
         .fb_raddr(fb_raddr), .fb_rdata(front ? fb0_q : fb1_q)

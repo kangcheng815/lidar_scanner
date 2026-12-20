@@ -24,7 +24,7 @@ import os
 
 import numpy as np
 
-from pointcloud import read_mem, rgb444_to_rgb8, unpack_rom, write_png
+from pointcloud import read_mem, rgb444_to_rgb8, unpack_points, unpack_rom, write_png
 
 W, H = 320, 240
 FOCAL = 160          # pixels; 90 degree horizontal field of view
@@ -173,10 +173,11 @@ def paint_body(colours, body_words, clear=False, brush=None, brush_r=DEFAULTS['b
     return c
 
 
-def render(points, body_words, cam, tr, body=None, col=None, **kw):
+def render(points, body_words, cam, tr, body=None, col=None, world_points=False, **kw):
     """Returns (fb int array (H*W,), hit_a, hit_b, pick_body, pick_offset).
 
-    points: ROM words (tools/pointcloud.py pack_rom). body_words: 40-bit body records.
+    points: ROM words, or signed 64-bit records with world_points=True.
+    body_words: 40-bit body records.
     cam: (x, y, z) mm. tr: (sin_y, cos_y, sin_p, cos_p) Q1.14.
     body: None or (x, y, z, colours) with colours one rgb444 per body point
     (already painted, see paint_body) or a single rgb444 for all of them.
@@ -184,7 +185,7 @@ def render(points, body_words, cam, tr, body=None, col=None, **kw):
     pick_offset: body offset of the last body point that won the centre pixel.
     """
     p = dict(DEFAULTS, **kw)
-    xyz, rgb = unpack_rom(points)
+    xyz, rgb = unpack_points(points)[:2] if world_points else unpack_rom(points)
     px, py, pz = xyz[:, 0], xyz[:, 1], xyz[:, 2]
 
     hit_a = hit_b = False

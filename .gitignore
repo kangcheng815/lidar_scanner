@@ -8,6 +8,7 @@ sim/*.wdb
 build/out_game/
 build/out_m1/
 build/out_scan/
+build/out_mock/
 build/*.log
 build/.Xil/
 __pycache__/

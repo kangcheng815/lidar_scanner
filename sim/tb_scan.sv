@@ -2,7 +2,12 @@
 module tb_scan;
     `include "room_config.svh"
     localparam integer N=719*PLANES, DIV=8, DISPLAY_BASE=(N+1)/2;
-    logic clk=0, rst=1, start=0, rx=1, frame_start=0, ready=0;
+    logic clk=0, rst=1, start=0;
+`ifdef MOCK_REPLAY
+    wire rx, frame_start, ready;
+`else
+    logic rx=1, frame_start=0, ready=0;
+`endif
     always #5 clk = !clk;
     wire [3:0] coil, fault;
     wire [15:0] plane, pos, retries, display_count;
@@ -71,6 +76,25 @@ module tb_scan;
         if (!rst && fault) $fatal(1,"fault %d plane=%d count=%d",fault,plane,count);
     end
 
+`ifdef MOCK_REPLAY
+    logic pixel_clk=0;
+    always #16.25 pixel_clk = !pixel_clk;
+    wire rendered, hs, vs, live;
+    wire [3:0] red, green, blue;
+    mock_lidar #(.DIV(DIV)) source (
+        .clk, .rst, .start, .active, .plane, .stop(scene_valid), .tx(rx));
+    lidar_monitor #(.CLK_HZ(230400*DIV)) monitor (
+        .clk, .rst, .rx, .live);
+    scene_vga video (
+        .clk, .rst, .pixel_clk, .scene_valid, .frame_start, .grayscale(1'b0), .valid, .ready,
+        .last, .data, .rendered, .red, .green, .blue, .hs, .vs);
+    integer transfers=0;
+    always @(posedge clk) if (valid && ready) begin
+        if (data !== display_pts[transfers] || last !== (transfers == K-1))
+            $fatal(1,"bad renderer input %d",transfers);
+        transfers <= transfers+1;
+    end
+`else
     // Byte order and bit timing are independent of the DUT's receiver.
     task automatic send_packet(input integer p, input bit corrupt);
         logic [9:0] bits;
@@ -85,6 +109,7 @@ module tb_scan;
         // 60 packets/revolution at 6 Hz.
         repeat ((640-47*10)*DIV) @(negedge clk);
     endtask
+`endif
 
     // The sensor keeps transmitting stale packets throughout motor moves.
     integer dump;
@@ -99,6 +124,11 @@ module tb_scan;
         start=1;
         @(negedge clk);
         start=0;
+`ifdef MOCK_REPLAY
+        wait(scene_valid);
+        if (!live || count!==N || display_count!==K || retries!==0)
+            $fatal(1,"bad replay count %d retries %d",count,retries);
+`else
         for (int k=0;k<PLANES;k++) begin
             while (!active) send_packet(0,0);
             if (k==1) begin
@@ -114,6 +144,7 @@ module tb_scan;
         wait(scene_valid);
         if (count!==N || display_count!==K || retries!==1)
             $fatal(1,"counts %d %d retries %d",count,display_count,retries);
+`endif
         dump = $fopen("rtl_room.hex","w");
         if (!dump) $fatal(1,"cannot open RTL dump");
         for (int i=0;i<N;i++) begin
@@ -128,6 +159,24 @@ module tb_scan;
             @(posedge clk); #1;
             if (occupied !== grid[i]) $fatal(1,"grid mismatch %d",i);
         end
+`ifdef MOCK_REPLAY
+        wait(video.show);
+        if (!rendered || transfers!=K) $fatal(1,"render incomplete");
+        dump = $fopen("vga.hex","w");
+        if (!dump) $fatal(1,"cannot open VGA dump");
+        for (int line=0;line<525;line++) begin
+            for (int col=0;col<800;col++) begin
+                @(posedge pixel_clk); #1;
+                if (hs !== !(col>=656 && col<752) || vs !== !(line>=490 && line<492))
+                    $fatal(1,"bad sync %d %d",line,col);
+                if (col<640 && line<480) $fdisplay(dump,"%03h",{red,green,blue});
+                else if ({red,green,blue}!==12'd0) $fatal(1,"nonblack blanking");
+            end
+        end
+        $fclose(dump);
+        if (live) $fatal(1,"LiDAR watchdog failed to expire");
+        $display("PASS mock: %d points, %d rendered, 640x480 VGA timing",N,K);
+`else
         repeat (2) begin
             @(negedge clk);
             frame_start=1;
@@ -146,6 +195,7 @@ module tb_scan;
             end
         end
         $display("PASS scan: %d points, 16384 cells, two %d-point frames, CRC retry",N,K);
+`endif
         $finish;
     end
     initial begin

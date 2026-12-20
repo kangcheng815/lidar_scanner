@@ -2,6 +2,8 @@
 
 [設計與演算法](implementation-plan.md) · [RTL](../rtl/scan/) · [模擬](../sim/tb_scan.sv)
 
+若馬達與 LiDAR 尚未裝在同一座轉盤，請先用[板上回放與 VGA 測試](mock-board.md)。以下是使用 JD1 實測資料的掃描版本。
+
 ## 不接板子也能跑
 
 在專案根目錄開 PowerShell，準備 Python 3、NumPy 和 Vivado 2024.2。預設路徑為 `C:\Xilinx\Vivado\2024.2\bin`，可用環境變數 `VIVADO_BIN` 修改。

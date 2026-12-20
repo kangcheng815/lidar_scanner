@@ -49,7 +49,8 @@ module game_render #(
     parameter EDL_T     = 4,
     parameter EDL_SHIFT = 1,
     parameter EDL_MAX   = 10,        // darkest edge = (16 - EDL_MAX) / 16
-    parameter SPAN_FILE = "splat_span.mem"
+    parameter SPAN_FILE = "splat_span.mem",
+    parameter STREAM = 0
 ) (
     input  wire               clk,
     input  wire               rst,
@@ -73,6 +74,8 @@ module game_render #(
     // scene points: [63:48] X [47:32] Y [31:16] Z (mm) [15:4] RGB, 1-cycle latency
     output reg  [PT_AW-1:0]   pt_addr,
     input  wire [63:0]        pt_data,
+    input  wire               stream_valid, stream_last,
+    output wire               stream_ready,
     // body ROM: [39:36] brightness [35:24] ox [23:12] oy [11:0] oz, 1-cycle latency
     output reg  [BODY_AW-1:0] body_addr,
     input  wire [39:0]        body_data,
@@ -96,6 +99,8 @@ module game_render #(
 
     reg [16:0] idx;
     reg        is_body;
+    reg        final_point;
+    assign stream_ready = STREAM && state == S_LOAD && !is_body;
     reg [16:0] clr_addr;
     reg [8:0]  clr_x;
 
@@ -424,7 +429,7 @@ module game_render #(
 
         S_WAIT: state <= S_LOAD;  // ROM output register
 
-        S_LOAD: begin
+        S_LOAD: if (!STREAM || is_body || stream_valid) begin
             if (is_body) begin
                 px  <= body_x + box;
                 py  <= body_y + boy;
@@ -435,6 +440,7 @@ module game_render #(
                 bcol <= body_col[idx[BODY_AW-1:0]];
             end else begin
                 px  <= pt_data[63:48];
+                final_point <= stream_last;
                 py  <= pt_data[47:32];
                 pz  <= pt_data[31:16];
                 rgb <= pt_data[15:4];
@@ -589,7 +595,7 @@ module game_render #(
         S_FLUSH2: state <= S_NEXT;
 
         S_NEXT: begin
-            if (!is_body && idx == N_POINTS - 1) begin
+            if (!is_body && (STREAM ? final_point : idx == N_POINTS - 1)) begin
                 idx     <= 0;
                 is_body <= 1'b1;
                 state   <= (body_en || body_clr) ? S_ADDR : S_POSTI;
