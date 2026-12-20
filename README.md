@@ -4,16 +4,19 @@ A multi-station 3D LiDAR scanner on a Digilent Nexys A7-100T FPGA, plus Mekacham
 
 The full design (hardware, memory budget, algorithms, milestones, open decisions) is in [SPEC.md](SPEC.md), written in Traditional Chinese. See its section 6 for current milestone status.
 
+The [scan-to-game implementation plan](docs/implementation-plan.md) describes the proposed RTL modules, point format, memory interface and integration tests for playing Mekachameleon in a scanned room.
+
 ## What is in the repo
 
-The FPGA side currently has two **independent** designs, each with its own top level, pin constraints and build script:
+The FPGA side has separate scanner, game and protocol test builds:
 
 | Design | Top level | What it does |
 |---|---|---|
+| Single-station scanner | `rtl/scan/top_scan.sv` | Vertical sweeps, stepper control, DDR2, occupancy grid and USB-UART point export |
 | Game | `rtl/top_game.v` | Hide-and-seek on a synthetic room stored in on-chip ROM, with VGA output and USB mouse |
 | Milestone 1 | `rtl/top_m1.v` | Parses LD14P LiDAR packets and shows the distance near 0° on the 7-segment display |
 
-Stepper control, coordinate conversion, DDR2 point storage and the camera are specified but not yet implemented in RTL. The PC tools in `tools/` prototype the scanning side in the meantime.
+See the [scanner guide](docs/scanner.md) for wiring, calibration assumptions, simulation and build commands. The scanner produces a point stream for later game integration. The game still uses the original ROM scene.
 
 ## Folders
 
@@ -100,6 +103,8 @@ bash sim/run_sim.sh              # milestone 1
 ```
 powershell -ExecutionPolicy Bypass -File sim\run_game_sim.ps1   # game
 powershell -ExecutionPolicy Bypass -File sim\run_sim.ps1        # milestone 1
+powershell -ExecutionPolicy Bypass -File sim\run_scan.ps1       # 4 planes + edge cases
+powershell -ExecutionPolicy Bypass -File sim\run_scan.ps1 -Full # 120 planes + PLY
 ```
 
 ### Build and program the board
@@ -117,6 +122,7 @@ vivado -mode batch -source program_game.tcl
 vivado -mode batch -source build_m1.tcl -tclargs bit
 chiang: & 'C:\Xilinx\Vivado\2024.2\bin\vivado.bat' -mode batch -source build_m1.tcl -tclargs bit 
 vivado -mode batch -source program_m1.tcl
+chiang:  & 'C:\Xilinx\Vivado\2024.2\bin\vivado.bat' -mode batch -source program_m1.tcl
 ```
 
 Leave out `-tclargs bit` to stop after synthesis and reports. `program_game.tcl -tclargs flash` also writes the on-board flash so the game starts at power-on (set jumper JP1 to QSPI).
