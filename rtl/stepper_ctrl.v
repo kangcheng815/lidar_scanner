@@ -15,7 +15,9 @@
 `timescale 1ns / 1ps
 module stepper_ctrl #(
     parameter CLK_HZ = 100_000_000,
-    parameter SPR    = 4096          // half-steps per output turn
+    parameter SPR    = 4096,         // half-steps per output turn
+    parameter FORWARD_ONLY = 0,
+    parameter MAX_POS = 0            // nonzero: linear travel [0,MAX_POS], no wrap
 ) (
     input  wire        clk,
     input  wire        rst,
@@ -44,8 +46,9 @@ module stepper_ctrl #(
     reg [2:0]  phase = 0;
     reg [31:0] div  = 0;
 
-    wire jog      = jog_fwd ^ jog_rev;
-    wire want     = en && (jog || left != 0);
+    wire jog      = (MAX_POS == 0) && (jog_fwd ^ jog_rev);
+    wire in_bounds = MAX_POS == 0 || (dir ? pos < MAX_POS : pos != 0);
+    wire want     = en && in_bounds && (jog || left != 0);
     wire step_dir = jog ? jog_fwd : dir;
     assign moving = want;
 
@@ -65,14 +68,19 @@ module stepper_ctrl #(
             left <= 0;
             div  <= 0;
         end else if (go && !jog) begin
-            if (fwd_dist > SPR / 2) begin
+            if (MAX_POS != 0) begin
+                // Absolute bounded positions. Never take a shortcut through 360.
+                dir <= target >= pos;
+                if (target > MAX_POS || (FORWARD_ONLY && target < pos)) left <= 0;
+                else left <= target >= pos ? target - pos : pos - target;
+            end else if (fwd_dist > SPR / 2) begin
                 dir  <= 1'b0;
                 left <= SPR - fwd_dist;
             end else begin
                 dir  <= 1'b1;
                 left <= fwd_dist;
             end
-        end else if (rev && !jog) begin
+        end else if (MAX_POS == 0 && rev && !jog) begin
             dir  <= 1'b1;
             left <= SPR;
         end else if (want) begin

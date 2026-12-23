@@ -7,15 +7,18 @@ module scan_core #(
     parameter integer HEIGHT=1300, RADIAL=0, LATERAL=0, MAX_GAP=200,
     parameter bit COVER_RIGHT=1,
     parameter integer CAPACITY=4000000, LIMIT=32768,
+    parameter integer MAX_POS=0, MIN_MM=1,
+    parameter bit LIVE=0, REQUIRE_SPAWN=1,
     parameter TABLE_FILE="scan.mem"
 ) (
     input logic clk, rst, start, rx,
+    input logic flip_vertical, clockwise,
     output logic [3:0] coil,
     output logic [15:0] plane, pos, retries,
     output logic moving, active, scene_valid,
     output logic [3:0] fault,
     output logic [21:0] count,
-    output logic [15:0] display_count,
+    output logic [16:0] display_count,
     output logic req, we,
     output logic [21:0] addr,
     output logic [63:0] wdata,
@@ -55,7 +58,7 @@ module scan_core #(
         .pt_last, .pkt_crc_err(crc_err), .pkt_range_err(range_err),
         .speed(), .timestamp(), .pkt_ok());
 
-    stepper_ctrl #(.CLK_HZ(CLK_HZ), .SPR(SPR)) motor (
+    stepper_ctrl #(.CLK_HZ(CLK_HZ), .SPR(SPR), .MAX_POS(MAX_POS), .FORWARD_ONLY(LIVE)) motor (
         .clk, .rst, .en(enabled && !fatal && !rst), .speed(2'd2),
         .jog_fwd(1'b0), .jog_rev(1'b0), .rev(1'b0), .go, .zero,
         .target, .coil, .pos, .moving);
@@ -67,14 +70,31 @@ module scan_core #(
         .target, .plane, .ca, .sa, .checkpoint, .retries);
     sweep_capture #(.MAX_GAP(MAX_GAP)) sweep (
         .clk, .active, .valid(pt_valid), .theta, .distance, .take, .complete, .gap);
+    // Orientation is fixed for the entire scan. Always measure the sweep
+    // using the original clockwise sensor angles, even with a flipped mount.
+    logic invert_theta, invert_axis;
+    always_ff @(posedge clk) if (zero) begin
+        invert_theta <= flip_vertical;
+        invert_axis <= clockwise;
+    end
+    wire [15:0] beam;
+    wire signed [17:0] plane_cos, plane_sin;
+    if (LIVE) begin : vertical_mount
+        live_mount orient (.theta, .ca, .sa, .clockwise(invert_axis),
+                           .beam, .plane_cos, .plane_sin);
+    end else begin : horizontal_zero
+        assign beam = invert_theta && theta != 0 ? 16'd36000-theta : theta;
+        assign plane_cos = ca;
+        assign plane_sin = invert_axis ? -sa : sa;
+    end
     sample_fifo samples (
-        .clk, .rst, .push(take), .pop, .din({theta,distance,intensity}),
+        .clk, .rst, .push(take && distance >= MIN_MM), .pop, .din({beam,distance,intensity}),
         .dout(sample), .empty, .full);
     polar_xyz #(.HEIGHT(HEIGHT), .RADIAL(RADIAL), .LATERAL(LATERAL),
-                .COVER_RIGHT(COVER_RIGHT)) project (
+                .COVER_RIGHT(COVER_RIGHT), .STORE_RANGE(LIVE)) project (
         .clk, .rst, .start(pop), .consume(clipped || (ack && write_point)),
         .theta(sample[39:24]), .distance(sample[23:8]), .intensity(sample[7:0]),
-        .ca, .sa, .idle, .valid(packed_valid), .clipped, .point);
+        .ca(plane_cos), .sa(plane_sin), .idle, .valid(packed_valid), .clipped, .point);
 
     assign req = !fatal && (preparing ? scene_req : write_point);
     assign we = preparing ? scene_we : 1'b1;
@@ -103,7 +123,7 @@ module scan_core #(
             else if (rejected) fault <= 4;
         end
     end
-    scene_prepare #(.LIMIT(LIMIT)) scene (
+    scene_prepare #(.LIMIT(LIMIT), .REQUIRE_SPAWN(REQUIRE_SPAWN)) scene (
         .clk, .rst, .start(prepare), .count, .req(scene_req), .we(scene_we),
         .addr(scene_addr), .wdata(scene_word), .ack(ack && preparing), .rdata,
         .grid_addr, .occupied, .scene_valid(published), .rejected,

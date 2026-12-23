@@ -1,6 +1,14 @@
 `timescale 1ns/1ps
-module top_scan (
 `ifdef MOCK_BOARD
+`define SCAN_VIDEO
+`elsif LIVE_BOARD
+`define SCAN_VIDEO
+`endif
+module top_scan (
+`ifdef LIVE_BOARD
+    input wire PS2_CLK, PS2_DATA,
+`endif
+`ifdef SCAN_VIDEO
     output wire [3:0] VGA_R, VGA_G, VGA_B,
     output wire VGA_HS, VGA_VS,
 `endif
@@ -18,7 +26,7 @@ module top_scan (
     inout wire [1:0] ddr2_dqs_n, ddr2_dqs_p
 );
     wire clk, ui_rst, calibrated, refclk, ref_raw, feedback;
-`ifdef MOCK_BOARD
+`ifdef SCAN_VIDEO
     wire pixel_raw, pixel_clk;
     BUFG video_buf (.I(pixel_raw), .O(pixel_clk));
 `endif
@@ -26,7 +34,7 @@ module top_scan (
     // Generate the IDELAY reference from the free-running 81.25 MHz UI clock.
     MMCME2_BASE #(.CLKIN1_PERIOD(12.308), .CLKFBOUT_MULT_F(8.0),
                   .CLKOUT0_DIVIDE_F(3.25), .CLKOUT1_DIVIDE(26)) ref_mmcm (
-`ifdef MOCK_BOARD
+`ifdef SCAN_VIDEO
         .CLKOUT1(pixel_raw),
 `endif
         .CLKIN1(clk), .CLKFBIN(feedback), .CLKFBOUT(feedback),
@@ -36,7 +44,8 @@ module top_scan (
     wire rst = ui_rst || !calibrated;
     (* ASYNC_REG="TRUE" *) reg [1:0] button;
     always @(posedge clk) button <= {button[0],BTNC};
-    wire [15:0] plane, pos, retries, display_count;
+    wire [15:0] plane, pos, retries;
+    wire [16:0] display_count;
     wire [21:0] count, addr;
     wire [63:0] data, wdata, rdata;
     wire [3:0] fault;
@@ -49,18 +58,51 @@ module top_scan (
     end
     wire req, we, ack, mem_error;
     wire scan_rx, frame_start;
+`ifdef SCAN_VIDEO
+    wire live, rendered;
+    lidar_monitor sensor (.clk, .rst, .rx(JD1), .live);
+`endif
+`ifdef LIVE_BOARD
+    // Ignore a held start button across reset. Require valid JD1 traffic.
+    logic released;
+    always_ff @(posedge clk)
+        if (rst) released <= 0;
+        else released <= !button[1];
+    wire trigger = released && button[1] && live;
+    wire flip_vertical = 1'b0;
+    wire clockwise = grid_addr[2];
+    scan_core #(.LIVE(1), .MAX_POS(2048), .PLANES(361), .LIMIT(131071), .TABLE_FILE("live.mem"),
+                .MIN_MM(200), .REQUIRE_SPAWN(0)) core (
+`else
+    wire trigger = button[1];
+    wire flip_vertical = 0, clockwise = 0;
     scan_core core (
-        .clk, .rst, .start(button[1]), .rx(scan_rx), .coil(JC), .plane, .pos,
+`endif
+        .clk, .rst, .start(trigger), .rx(scan_rx), .coil(JC), .plane, .pos,
+        .flip_vertical, .clockwise,
         .retries, .moving, .active, .scene_valid, .fault, .count, .display_count,
         .req, .we, .addr, .wdata, .ack, .mem_error, .rdata,
         .grid_addr, .occupied, .frame_start,
         .ready, .valid, .last, .data);
-`ifdef MOCK_BOARD
-    wire live, rendered;
-    lidar_monitor sensor (.clk, .rst, .rx(JD1), .live);
+`ifdef LIVE_BOARD
+    assign scan_rx = JD1;
+    assign USB_TX = JD1;
+    // Two-degree bins, ending at 90 (180 degrees).
+    wire [6:0] progress = plane[8:2];
+    assign LED = {rendered, calibrated, active, moving, fault, live, progress};
+    wire [5:0] yaw, pitch, displayed_yaw;
+    look_keys keys (.clk, .rst(rst || !scene_valid), .ps2_clk(PS2_CLK),
+                    .ps2_data(PS2_DATA), .displayed_yaw, .yaw, .pitch);
+    scene_vga #(.LIVE(1)) video (
+        .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(1'b0),
+        .yaw, .pitch, .displayed_yaw,
+        .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
+        .hs(VGA_HS), .vs(VGA_VS), .rendered);
+`elsif MOCK_BOARD
     mock_lidar replay (.clk, .rst, .start(button[1]), .active,
         .stop(scene_valid || fault != 0), .plane, .tx(scan_rx));
     scene_vga video (.clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(grid_addr[0]),
+        .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
         .hs(VGA_HS), .vs(VGA_VS), .rendered);
     assign LED = {rendered, calibrated, active, moving, fault, live, plane[6:0]};
@@ -106,3 +148,6 @@ module top_scan (
         .s_axi_rresp(rresp),
         .s_axi_rdata(rd));
 endmodule
+`ifdef SCAN_VIDEO
+`undef SCAN_VIDEO
+`endif

@@ -50,7 +50,8 @@ module game_render #(
     parameter EDL_SHIFT = 1,
     parameter EDL_MAX   = 10,        // darkest edge = (16 - EDL_MAX) / 16
     parameter SPAN_FILE = "splat_span.mem",
-    parameter STREAM = 0
+    parameter STREAM = 0,
+    parameter ANGULAR_SPLATS = 0
 ) (
     input  wire               clk,
     input  wire               rst,
@@ -527,6 +528,11 @@ module game_render #(
         end
 
         S_SPL1: begin
+            // At the scan origin, sampling pitch is angular. Compensate for
+            // perspective stretch near the edges without enlarging close points.
+            if (ANGULAR_SPLATS && !is_body)
+                size <= (qu >= 128 || qv >= 112) ? 5'd6 :
+                        (qu >= 80 || qv >= 80) ? 5'd5 : 5'd4;
             u     <= rgt[18] ? 11'sd160 - $signed({3'b0, qu}) : 11'sd160 + $signed({3'b0, qu});
             v     <= upc[18] ? 11'sd120 + $signed({3'b0, qv}) : 11'sd120 - $signed({3'b0, qv});
             state <= S_SPL2;

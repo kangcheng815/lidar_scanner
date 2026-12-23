@@ -3,7 +3,7 @@
 `timescale 1ns/1ps
 module polar_xyz #(
     parameter integer HEIGHT = 1300, RADIAL = 0, LATERAL = 0,
-    parameter bit COVER_RIGHT = 1
+    parameter bit COVER_RIGHT = 1, STORE_RANGE = 0
 ) (
     input logic clk, rst, start, consume,
     input logic [15:0] theta, distance,
@@ -18,7 +18,8 @@ module polar_xyz #(
     logic signed [34:0] x, y;
     logic signed [27:0] z;
     logic signed [53:0] xc, xs, es, ec, wx, wy, wz;
-    logic [3:0] gray;
+    // Live DDR metadata: 12-bit range in 16 mm units and 4-bit reflectivity.
+    logic [15:0] metadata;
 
     function automatic signed [27:0] atan_step(input logic [4:0] n);
         case (n)
@@ -65,7 +66,8 @@ module polar_xyz #(
                 y <= 0;
                 z <= ($signed({1'b0,theta}) -
                       (theta <= 9000 ? 0 : theta < 27000 ? 18000 : 36000)) <<< 12;
-                gray <= intensity[7:4];
+                metadata <= STORE_RANGE ? {distance[15:4], intensity[7:4]} :
+                                          {{3{intensity[7:4]}}, 4'd0};
                 i <= 0;
                 state <= ROTATE;
             end
@@ -96,7 +98,7 @@ module polar_xyz #(
                 state <= PACK;
             end
             PACK: begin
-                point <= {px[15:0],py[15:0],pz[15:0],{3{gray}},4'd0};
+                point <= {px[15:0],py[15:0],pz[15:0],metadata};
                 clipped <= outside16(px) || outside16(py) || outside16(pz);
                 state <= HOLD;
             end

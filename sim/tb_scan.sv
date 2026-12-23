@@ -1,5 +1,6 @@
 `timescale 1ns/1ps
 module tb_scan;
+    wire flip_vertical=0, clockwise=0;
     `include "room_config.svh"
     localparam integer N=719*PLANES, DIV=8, DISPLAY_BASE=(N+1)/2;
     logic clk=0, rst=1, start=0;
@@ -10,7 +11,8 @@ module tb_scan;
 `endif
     always #5 clk = !clk;
     wire [3:0] coil, fault;
-    wire [15:0] plane, pos, retries, display_count;
+    wire [15:0] plane, pos, retries;
+    wire [16:0] display_count;
     wire moving, active, scene_valid, valid, last, occupied;
     wire [21:0] count, addr;
     logic [13:0] grid_addr=0;
@@ -86,6 +88,7 @@ module tb_scan;
     lidar_monitor #(.CLK_HZ(230400*DIV)) monitor (
         .clk, .rst, .rx, .live);
     scene_vga video (
+        .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
         .clk, .rst, .pixel_clk, .scene_valid, .frame_start, .grayscale(1'b0), .valid, .ready,
         .last, .data, .rendered, .red, .green, .blue, .hs, .vs);
     integer transfers=0;

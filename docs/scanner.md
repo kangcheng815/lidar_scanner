@@ -1,5 +1,7 @@
 # 單站掃描器｜執行與驗收
 
+如果要把真實點雲顯示到 VGA，請使用[實測版單向掃描](live-board.md)。本頁是單向掃描並匯出點雲的版本。
+
 [設計與演算法](implementation-plan.md) · [RTL](../rtl/scan/) · [模擬](../sim/tb_scan.sv)
 
 若馬達與 LiDAR 尚未裝在同一座轉盤，請先用[板上回放與 VGA 測試](mock-board.md)。以下是使用 JD1 實測資料的掃描版本。

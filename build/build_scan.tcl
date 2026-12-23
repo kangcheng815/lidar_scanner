@@ -1,7 +1,9 @@
 # Vivado batch. Pass "ip" for generation only or "bit" for implementation.
 set root [file normalize [file dirname [info script]]/..]
 set mock [expr {[lindex $argv 1] eq "mock"}]
+set live [expr {[lindex $argv 1] eq "live"}]
 set out [expr {$mock ? "$root/build/out_mock/vga" : "$root/build/out_scan"}]
+if {$live} {set out $root/build/out_live/viewer}
 file mkdir $out
 create_project -force scanner $out/board -part xc7a100tcsg324-1
 set board $::env(XILINX_VIVADO)/data/boards/board_files/nexys-a7-100t/D.0/1.3
@@ -11,8 +13,15 @@ if {$mock} {
     puts [exec python -E $root/tools/mock_rom.py]
     cd $here
     set_property verilog_define MOCK_BOARD [current_fileset]
-    add_files [glob $root/rtl/mock/*.sv]
-    add_files [list $out/mock_index.mem $out/mock_bytes.mem $root/data/splat_span.mem \
+    add_files [list $root/rtl/mock/mock_lidar.sv $out/mock_index.mem $out/mock_bytes.mem]
+}
+if {$live} {
+    set_property verilog_define LIVE_BOARD [current_fileset]
+    add_files [list $root/data/live.mem $root/data/sin1024.mem]
+    add_files -fileset constrs_1 $root/constr/live_keyboard.xdc
+}
+if {$mock || $live} {
+    add_files [list $root/rtl/mock/scene_vga.sv $root/rtl/mock/lidar_monitor.sv $root/data/splat_span.mem \
                     $root/rtl/ram_qvga.v $root/rtl/game_render.v]
     add_files -fileset constrs_1 $root/constr/mock_vga.xdc
 }
@@ -27,14 +36,24 @@ add_files -fileset constrs_1 $root/constr/nexys_a7_scan.xdc
 set_property top top_scan [current_fileset]
 set flags {}
 if {$mock} {set flags {-verilog_define MOCK_BOARD}}
+if {$live} {set flags {-verilog_define LIVE_BOARD}}
 synth_design -top top_scan -part xc7a100tcsg324-1 {*}$flags
 set_property IOSTANDARD LVCMOS33 [get_ports CLK100MHZ]
 write_checkpoint -force $out/scan_synth.dcp
 report_utilization -file $out/util.rpt
 if {[lindex $argv 0] eq "bit"} {
+    if {$live} {read_xdc $root/constr/live_video.xdc}
     opt_design
     place_design
     route_design
     report_timing_summary -file $out/timing.rpt
-    write_bitstream -force $out/top_scan.bit
+    if {$live} {
+        foreach kind {max min} {
+            if {[llength [get_timing_paths -delay_type $kind -slack_lesser_than 0 -max_paths 1 -quiet]]} {
+                error "Live timing failed ($kind); see $out/timing.rpt"
+            }
+        }
+    }
+    set bitname [expr {$live ? "room_fine.bit" : "top_scan.bit"}]
+    write_bitstream -force $out/$bitname
 }

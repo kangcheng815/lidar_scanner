@@ -8,12 +8,15 @@ The [scan-to-game implementation plan](docs/implementation-plan.md) describes th
 
 ## What is in the repo
 
+**Ready to scan the room?** Follow the [live VGA guide](docs/live-board.md). Load `build/out_live/viewer/room_fine.bit` for a one-way 180° scan at 0.5° intervals and first-person point-cloud view. At the start, the single tab points down, the double tabs point up and the protruding turret faces forward. Plug a keyboard into J5 and use the arrows to look around, F to mark forward, Space to face forward and B to look behind.
+
 **Testing before the motor and LiDAR are mounted together?** Follow the [mock board guide](docs/mock-board.md). The FPGA replays synthetic UART packets, drives the stepper and renders the processed scene on VGA. A separate receiver checks the physical LiDAR on JD1.
 
 The FPGA side has separate scanner, game and protocol test builds:
 
 | Design | Top level | What it does |
 |---|---|---|
+| Live VGA scanner | `rtl/scan/top_scan.sv` with `LIVE_BOARD` | Real LD14P packets, one-way half-turn, DDR2 and VGA |
 | Mock board | `rtl/scan/top_scan.sv` with `MOCK_BOARD` | On-chip UART replay, live sensor status, motor, DDR2 and VGA |
 | Single-station scanner | `rtl/scan/top_scan.sv` | Vertical sweeps, stepper control, DDR2, occupancy grid and USB-UART point export |
 | Game | `rtl/top_game.v` | Hide-and-seek on a synthetic room stored in on-chip ROM, with VGA output and USB mouse |

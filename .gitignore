@@ -9,6 +9,7 @@ build/out_game/
 build/out_m1/
 build/out_scan/
 build/out_mock/
+build/out_live/
 build/*.log
 build/.Xil/
 __pycache__/
@@ -28,3 +29,4 @@ reference/
 
 # raw LiDAR recordings from tools/ld14p_capture.py (copy a short one into sim/ if a test needs it)
 captures/
+/LD14P_Development_Manual.pdf
