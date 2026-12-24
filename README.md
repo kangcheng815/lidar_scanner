@@ -6,9 +6,13 @@ The full design (hardware, memory budget, algorithms, milestones, open decisions
 
 The [scan-to-game implementation plan](docs/implementation-plan.md) describes the proposed RTL modules, point format, memory interface and integration tests for playing Mekachameleon in a scanned room.
 
+For the proposed OV7670 integration, see the [camera coverage, calibration and FPGA plan](docs/ov7670-plan.md). The current live bitstream uses LiDAR only.
+
 ## What is in the repo
 
-**Ready to scan the room?** Follow the [live VGA guide](docs/live-board.md). Load `build/out_live/viewer/room_fine.bit` for a one-way 180° scan at 0.5° intervals and first-person point-cloud view. At the start, the single tab points down, the double tabs point up and the protruding turret faces forward. Plug a keyboard into J5 and use the arrows to look around, F to mark forward, Space to face forward and B to look behind.
+[FPGA range filtering and test results](docs/post-processing.md)
+
+**Ready to scan the room?** Follow the [live VGA guide](docs/live-board.md). Load `build/out_live/viewer/room_filtered_200.bit` for a one-way 200° scan at 0.5° intervals and first-person point-cloud view. At the start, the single tab points down, the double tabs point up and the protruding turret faces forward. Plug a keyboard into J5 and use the arrows to look around, F to mark forward, Space to face forward and B to look behind.
 
 **Testing before the motor and LiDAR are mounted together?** Follow the [mock board guide](docs/mock-board.md). The FPGA replays synthetic UART packets, drives the stepper and renders the processed scene on VGA. A separate receiver checks the physical LiDAR on JD1.
 

@@ -54,6 +54,6 @@ if {[lindex $argv 0] eq "bit"} {
             }
         }
     }
-    set bitname [expr {$live ? "room_fine.bit" : "top_scan.bit"}]
+    set bitname [expr {$live ? "room_filtered_200.bit" : "top_scan.bit"}]
     write_bitstream -force $out/$bitname
 }

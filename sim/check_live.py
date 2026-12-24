@@ -12,13 +12,16 @@ from ld14p_model import parse_stream
 from scene_model import project
 from pointcloud import pack_points, read_mem, rgb444_to_rgb8, write_png, unpack_points
 from game_model import render
+from range_model import process_plane
 
 
 def vectors():
     table = list(one_way())
-    assert [p[0] for p in table] == [int(line[:4], 16)
-        for line in (ROOT / "data/live.mem").read_text().splitlines()]
-    assert len(table) == 361 and table[0][0] == 0 and table[-1][0] == 2048
+    # Check the signed Q16 orientation too, including the overlap past 180°.
+    words = [int(line, 16) for line in (ROOT / "data/live.mem").read_text().splitlines()]
+    assert words == [(p << 36) | ((c & 0x3ffff) << 18) | (s & 0x3ffff)
+                     for p, c, s in table]
+    assert len(table) == 401 and table[0][0] == 0 and table[-1][0] == 2275
     assert all(b[0]-a[0] in (5, 6) for a, b in zip(table, table[1:]))
     # Reduce step count to accelerate UART-level simulation. Use clockwise
     # turntable motion. The physical capture has no external pose metadata.
@@ -32,8 +35,9 @@ def vectors():
     samples, stats = parse_stream(raw)
     assert stats["good"] == 60
     Path("capture.hex").write_text("".join(f"{b:02x}\n" for b in raw))
-    words = []
+    words, previous = [], {}
     for _, c, s in schedule:
+        plane = []
         prev, swept = samples[0][0], 0
         for theta, distance, intensity, _ in samples:
             swept += (theta - prev) % 36000
@@ -42,6 +46,9 @@ def vectors():
                 break
             if distance < 200:
                 continue
+            plane.append((theta, distance, intensity))
+        filtered, previous = process_plane(plane, previous)
+        for theta, distance, intensity in filtered:
             x, y, z = project((27000 + theta) % 36000, distance, s, c)
             if all(-32768 <= v <= 32767 for v in (x, y, z)):
                 words.append(((x & 65535) << 48) | ((y & 65535) << 32) |

@@ -11,9 +11,9 @@ try {
     $files = (Get-ChildItem "$root/rtl/scan/*.sv" -Exclude top_scan.sv).FullName
     & "$viv/xvlog.bat" --nolog "$root/rtl/ram_qvga.v" "$root/rtl/game_render.v" "$root/rtl/uart_rx.v" "$root/rtl/ld14p_parser.v" "$root/rtl/stepper_ctrl.v"
     if ($LASTEXITCODE) { throw 'Verilog compilation failed' }
-    & "$viv/xvlog.bat" --nolog --sv -i . @files "$root/rtl/mock/scene_vga.sv" "$root/sim/tb_live.sv" "$root/sim/tb_travel.sv" "$root/sim/tb_mount.sv" "$root/sim/tb_keys.sv" "$root/sim/tb_density.sv"
+    & "$viv/xvlog.bat" --nolog --sv -i . @files "$root/rtl/mock/scene_vga.sv" "$root/sim/tb_live.sv" "$root/sim/tb_travel.sv" "$root/sim/tb_mount.sv" "$root/sim/tb_keys.sv" "$root/sim/tb_density.sv" "$root/sim/tb_filter.sv"
     if ($LASTEXITCODE) { throw 'SystemVerilog compilation failed' }
-    foreach ($top in @('tb_keys','tb_mount','tb_travel','tb_density','tb_live')) {
+    foreach ($top in @('tb_filter','tb_keys','tb_mount','tb_travel','tb_density','tb_live')) {
         & "$viv/xelab.bat" --nolog $top -s $top
         if ($LASTEXITCODE) { throw "Elaboration failed for $top" }
         $result = & "$viv/xsim.bat" --nolog $top -R

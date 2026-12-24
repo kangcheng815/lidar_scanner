@@ -71,7 +71,7 @@ module top_scan (
     wire trigger = released && button[1] && live;
     wire flip_vertical = 1'b0;
     wire clockwise = grid_addr[2];
-    scan_core #(.LIVE(1), .MAX_POS(2048), .PLANES(361), .LIMIT(131071), .TABLE_FILE("live.mem"),
+    scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(401), .LIMIT(131071), .TABLE_FILE("live.mem"),
                 .MIN_MM(200), .REQUIRE_SPAWN(0)) core (
 `else
     wire trigger = button[1];
@@ -87,7 +87,7 @@ module top_scan (
 `ifdef LIVE_BOARD
     assign scan_rx = JD1;
     assign USB_TX = JD1;
-    // Two-degree bins, ending at 90 (180 degrees).
+    // Two-degree bins, ending at 100 (200 degrees).
     wire [6:0] progress = plane[8:2];
     assign LED = {rendered, calibrated, active, moving, fault, live, progress};
     wire [5:0] yaw, pitch, displayed_yaw;

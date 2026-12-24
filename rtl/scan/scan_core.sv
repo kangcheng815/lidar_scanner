@@ -37,9 +37,9 @@ module scan_core #(
     wire signed [17:0] ca, sa;
     wire [21:0] checkpoint;
     wire empty, full, idle, packed_valid, clipped;
-    wire [39:0] sample;
+    wire [39:0] head, sample;
     wire [63:0] point;
-    wire pop = !empty && idle;
+    wire pop, sample_valid, filter_empty;
     wire bad = framing || crc_err || range_err || gap || (take && full);
     logic preparing, enabled;
     wire fatal = fault != 0;
@@ -65,7 +65,7 @@ module scan_core #(
     scan_ctrl #(.PLANES(PLANES), .CLK_HZ(CLK_HZ), .SETTLE(SETTLE),
                 .GUARD(GUARD), .TIMEOUT(TIMEOUT), .TABLE_FILE(TABLE_FILE)) ctrl (
         .clk, .rst, .start, .moving, .pos, .packet_end(pt_valid && pt_last),
-        .bad, .complete, .drained(empty && idle), .fatal, .count,
+        .bad, .complete, .drained(filter_empty && idle), .fatal, .count,
         .zero, .go, .active, .rollback, .prepare, .failed,
         .target, .plane, .ca, .sa, .checkpoint, .retries);
     sweep_capture #(.MAX_GAP(MAX_GAP)) sweep (
@@ -77,23 +77,34 @@ module scan_core #(
         invert_theta <= flip_vertical;
         invert_axis <= clockwise;
     end
+    if (LIVE) begin : denoise
+        range_filter filter (.clk, .rst, .go, .active, .plane, .empty, .head,
+                             .pop, .drained(filter_empty), .valid(sample_valid),
+                             .ready(idle), .sample);
+    end else begin : bypass
+        assign sample = head;
+        assign sample_valid = !empty;
+        assign pop = !empty && idle;
+        assign filter_empty = empty;
+    end
     wire [15:0] beam;
+    wire [15:0] raw_angle = sample[39:24];
     wire signed [17:0] plane_cos, plane_sin;
     if (LIVE) begin : vertical_mount
-        live_mount orient (.theta, .ca, .sa, .clockwise(invert_axis),
+        live_mount orient (.theta(raw_angle), .ca, .sa, .clockwise(invert_axis),
                            .beam, .plane_cos, .plane_sin);
     end else begin : horizontal_zero
-        assign beam = invert_theta && theta != 0 ? 16'd36000-theta : theta;
+        assign beam = invert_theta && raw_angle != 0 ? 16'd36000-raw_angle : raw_angle;
         assign plane_cos = ca;
         assign plane_sin = invert_axis ? -sa : sa;
     end
     sample_fifo samples (
-        .clk, .rst, .push(take && distance >= MIN_MM), .pop, .din({beam,distance,intensity}),
-        .dout(sample), .empty, .full);
+        .clk, .rst, .push(take && distance >= MIN_MM), .pop, .din({theta,distance,intensity}),
+        .dout(head), .empty, .full);
     polar_xyz #(.HEIGHT(HEIGHT), .RADIAL(RADIAL), .LATERAL(LATERAL),
                 .COVER_RIGHT(COVER_RIGHT), .STORE_RANGE(LIVE)) project (
-        .clk, .rst, .start(pop), .consume(clipped || (ack && write_point)),
-        .theta(sample[39:24]), .distance(sample[23:8]), .intensity(sample[7:0]),
+        .clk, .rst, .start(sample_valid && idle), .consume(clipped || (ack && write_point)),
+        .theta(beam), .distance(sample[23:8]), .intensity(sample[7:0]),
         .ca(plane_cos), .sa(plane_sin), .idle, .valid(packed_valid), .clipped, .point);
 
     assign req = !fatal && (preparing ? scene_req : write_point);

@@ -12,7 +12,7 @@ module tb_travel;
     logic [15:0] prev_pos=0;
     int steps=0, accepted=0;
     wire bad = active && plane==155 && retries==0;
-    scan_ctrl #(.CLK_HZ(1000), .PLANES(361), .SETTLE(1), .GUARD(1),
+    scan_ctrl #(.CLK_HZ(1000), .PLANES(401), .SETTLE(1), .GUARD(1),
                 .TABLE_FILE("live.mem")) ctrl (
         .clk, .rst, .start, .pos, .moving, .packet_end(1'b1), .bad,
         .complete(active), .drained(1'b1), .fatal(1'b0), .count,
@@ -20,12 +20,12 @@ module tb_travel;
         .failed, .checkpoint, .retries, .sa(), .ca());
     bit manual=0, issue=0;
     logic [15:0] destination;
-    stepper_ctrl #(.CLK_HZ(1000), .SPR(4096), .MAX_POS(2048), .FORWARD_ONLY(1)) motor (
+    stepper_ctrl #(.CLK_HZ(1000), .SPR(4096), .MAX_POS(2275), .FORWARD_ONLY(1)) motor (
         .clk, .rst, .en(1'b1), .speed(2'd2), .zero, .go(go || issue),
         .target(manual ? destination : target), .jog_fwd(1'b0), .jog_rev(1'b0),
         .rev(1'b0), .coil(), .moving, .pos);
     always @(posedge clk) if (!rst) begin
-        if (failed || pos>2048) $fatal(1,"travel limit or controller fault");
+        if (failed || pos>2275) $fatal(1,"travel limit or controller fault");
         if (pos!=prev_pos) begin
             if (pos!=prev_pos+1)
                 $fatal(1,"unexpected step at plane %d: %d -> %d",plane,prev_pos,pos);
@@ -34,7 +34,7 @@ module tb_travel;
         prev_pos <= pos;
         if (active) begin
             if (moving || pos!==target || plane!=accepted) $fatal(1,"capture at wrong position");
-            if (pos != (plane*4096+360)/720) $fatal(1,"wrong half-degree target");
+            if (pos != (plane == 400 ? 2275 : (plane*4096+360)/720)) $fatal(1,"wrong half-degree target");
             if (!bad) accepted++;
             count <= count+1;
         end
@@ -55,15 +55,15 @@ module tb_travel;
         @(negedge clk);
         start=0;
         wait(prepare);
-        if (pos!=2048 || steps!=2048 || retries!=1 || accepted!=361 || count!=361)
+        if (pos!=2275 || steps!=2275 || retries!=1 || accepted!=401 || count!=401)
             $fatal(1,"incorrect travel, retry or final position");
         manual=1;
-        command(2049);
+        command(2276);
         command(0);
-        command(2047);
+        command(2274);
         repeat(10) @(negedge clk);
-        if (moving || pos!=2048 || steps!=2048) $fatal(1,"unsafe command accepted");
-        $display("PASS travel: 361 captures, 2048 forward steps, retry, reverse and overflow rejected");
+        if (moving || pos!=2275 || steps!=2275) $fatal(1,"unsafe command accepted");
+        $display("PASS travel: 401 captures, 2275 forward steps, retry, reverse and overflow rejected");
         $finish;
     end
     initial #500000 $fatal(1,"travel timeout");

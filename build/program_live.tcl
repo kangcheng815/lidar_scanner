@@ -1,6 +1,6 @@
 # Volatile JTAG only. No argument lists devices; "load" programs the live build.
 set root [file normalize [file dirname [info script]]/..]
-set bit $root/build/out_live/viewer/room_fine.bit
+set bit $root/build/out_live/viewer/room_filtered_200.bit
 if {$argv ni {{} load}} {error "Expected no arguments or -tclargs load"}
 set load [expr {$argv eq "load"}]
 if {$load && ![file isfile $bit]} {error "Build first with build/build_scan.tcl -tclargs bit live"}
@@ -17,7 +17,7 @@ if {[llength $targets] == 1} {
         set device [lindex $devices 0]
         set_property PROGRAM.FILE $bit $device
         program_hw_devices $device
-        puts "Loaded keyboard room viewer, double-tabs-up one-way 180 degree JD1 scanner. Check cable clearance, LED14 and LED7 before pressing BTNC."
+        puts "Loaded filtered keyboard room viewer, double-tabs-up one-way 200 degree JD1 scanner. Check cable clearance, LED14 and LED7 before pressing BTNC."
     }
     close_hw_target
 } elseif {$load} {

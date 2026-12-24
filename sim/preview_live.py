@@ -8,6 +8,21 @@ from check_live import ROOT, one_way, project, render, rgb444_to_rgb8, shaded_cl
 from scene_model import cast
 
 
+def cast_detail(theta, axis):
+    distance, intensity = cast(theta, axis)
+    # Two vertical strips on top of the box, 60 mm clear gap at 1 m.
+    # Intersect the x=1000 mm plane before the original wall return.
+    a = math.radians(theta/100)
+    dx = math.cos(a)*math.cos(axis)
+    if dx > 0 and 1000 < distance*dx:
+        hit = 1000/dx
+        y = hit*math.cos(a)*math.sin(axis)
+        z = 1300 - hit*math.sin(a)
+        if 30 <= abs(y) <= 110 and 800 <= z <= 1580:
+            distance, intensity = round(hit), 40
+    return distance, intensity
+
+
 def room(fine):
     table = list(one_way())
     points = []
@@ -15,17 +30,7 @@ def room(fine):
         axis = math.tau * target / 4096 + math.pi/2
         for j in range(667):  # nominal 4000 returns/s at 6 Hz
             theta = (round(36000*j/667) + (27000 if fine else 9000)) % 36000
-            distance, intensity = cast(theta, axis)
-            # Two vertical strips on top of the box, 60 mm clear gap at 1 m.
-            # Intersect the x=1000 mm plane before the original wall return.
-            a = math.radians(theta/100)
-            dx = math.cos(a)*math.cos(axis)
-            if dx > 0 and 1000 < distance*dx:
-                hit = 1000/dx
-                y = hit*math.cos(a)*math.sin(axis)
-                z = 1300 - hit*math.sin(a)
-                if 30 <= abs(y) <= 110 and 800 <= z <= 1580:
-                    distance, intensity = round(hit), 40
+            distance, intensity = cast_detail(theta, axis)
             points.append((*project(theta, distance, -s, c), intensity >> 4))
     limit = 131071 if fine else 32768
     indices = (np.arange(1, limit+1)*len(points)+limit-1)//limit - 1

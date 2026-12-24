@@ -14,11 +14,11 @@ def positions(steps, planes, direction=1, offset=0):
 
 
 def one_way(steps=4096):
-    """Include both endpoints of one forward half-turn at half-degree spacing."""
+    """Include both endpoints of a forward 200-degree sweep at half-degree spacing."""
     if not 720 <= steps <= 65535:
         raise ValueError("Need distinct targets and a 16-bit step counter")
-    for half_degree in range(361):
-        target = min(steps // 2, (half_degree * steps + 360) // 720)
+    for half_degree in range(401):
+        target = min(steps * 200 // 360, (half_degree * steps + 360) // 720)
         a = math.tau * target / steps
         yield target, round(65536 * math.cos(a)), round(65536 * math.sin(a))
 
