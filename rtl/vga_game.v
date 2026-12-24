@@ -40,12 +40,12 @@ module vga_game (
 
     wire active = (hc < H_ACT) && (vc < V_ACT);
 
-    function [9:0] dist(input [9:0] a, input [9:0] b);
-        dist = a > b ? a - b : b - a;
+    function [9:0] absdiff(input [9:0] a, input [9:0] b);
+        absdiff = a > b ? a - b : b - a;
     endfunction
-    wire [9:0] dxc = dist(hc, 10'd320);
-    wire [9:0] dyc = dist(vc, 10'd240);
-    wire cross = (dyc == 0 && dxc >= 3 && dxc <= 8) || (dxc == 0 && dyc >= 3 && dyc <= 8);
+    wire [9:0] dxc = absdiff(hc, 10'd320);
+    wire [9:0] dyc = absdiff(vc, 10'd240);
+    wire xhair = (dyc == 0 && dxc >= 3 && dxc <= 8) || (dxc == 0 && dyc >= 3 && dyc <= 8);
 
     wire in_sw     = hc >= 8 && hc < 48 && vc >= 8 && vc < 48;
     wire in_sw_core = hc >= 10 && hc < 46 && vc >= 10 && vc < 46;
@@ -61,7 +61,7 @@ module vga_game (
     reg [11:0] pix;
     always @* begin
         pix = fb_q;
-        if (cross) pix = 12'hFFF;
+        if (xhair) pix = 12'hFFF;
         case (phase)
         2'd0: if (in_sw) pix = in_sw_core ? paint : 12'hFFF;
         2'd1: begin
