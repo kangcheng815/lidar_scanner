@@ -12,7 +12,7 @@ module tb_scan;
     always #5 clk = !clk;
     wire [3:0] coil, fault;
     wire [15:0] plane, pos, retries;
-    wire [16:0] display_count;
+    wire [21:0] display_count;
     wire moving, active, scene_valid, valid, last, occupied;
     wire [21:0] count, addr;
     logic [13:0] grid_addr=0;
@@ -89,7 +89,7 @@ module tb_scan;
         .clk, .rst, .rx, .live);
     scene_vga video (
         .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
-        .clk, .rst, .pixel_clk, .scene_valid, .frame_start, .grayscale(1'b0), .valid, .ready,
+        .clk, .rst, .pixel_clk, .scene_valid, .frame_start, .grayscale(1'b0), .small_dots(1'b0), .valid, .ready,
         .last, .data, .rendered, .red, .green, .blue, .hs, .vs);
     integer transfers=0;
     always @(posedge clk) if (valid && ready) begin

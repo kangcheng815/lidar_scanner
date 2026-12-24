@@ -31,7 +31,7 @@ module tb_scan_edges;
     wire req, we, occupied, scene_valid, rejected, valid, last;
     wire [21:0] addr;
     wire [63:0] wdata, data;
-    wire [16:0] display_count;
+    wire [21:0] display_count;
     wire [63:0] rdata = blocked ? {16'd50,16'd50,16'd500,16'd0} :
                                 {16'd2000,16'd0,16'd500,addr[15:0]};
     logic [63:0] stored;

@@ -35,7 +35,7 @@ Z_EMPTY = 0xFFF
 Z_MAX = 0xFFE
 
 # renderer parameters; rtl/game_render.v has the same defaults
-DEFAULTS = dict(splat_k=20000, angular_splats=False, body_k=2000, brush_r=35, near=64, r_hit=300,
+DEFAULTS = dict(splat_k=20000, angular_splats=False, splat_trim=0, body_k=2000, brush_r=35, near=64, r_hit=300,
                 ceil_bg=0x998, floor_bg=0x753,
                 blur_t=3, edl_t=4, edl_shift=1, edl_max=10)
 
@@ -222,7 +222,7 @@ def render(points, body_words, cam, tr, body=None, col=None, world_points=False,
     size = np.clip(np.where(is_body, p['body_k'], p['splat_k']) // d, 1, SPLAT_MAX)
     if p['angular_splats']:
         diameter = np.select([(qu >= 128) | (qv >= 112), (qu >= 80) | (qv >= 80)],
-                             [6, 5], default=4)
+                             [6, 5], default=4) - p['splat_trim']
         size = np.where(is_body, size, diameter)
     z12 = np.minimum(d >> 2, Z_MAX)
 

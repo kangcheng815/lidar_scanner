@@ -150,7 +150,7 @@ module game_core #(
     ) u_render (
         .clk(clk), .rst(rst), .start(rend_start), .done(rend_done),
         .cam_x(pos_x), .cam_y(pos_y), .cam_z(EYE_Z),
-        .sin_y(sin_y), .cos_y(cos_y), .sin_p(sin_p), .cos_p(cos_p),
+        .dot_trim(1'b0), .sin_y(sin_y), .cos_y(cos_y), .sin_p(sin_p), .cos_p(cos_p),
         .body_en(body_en), .body_x(body_x), .body_y(body_y), .body_z(FLOOR_Z16),
         .body_clr(body_clr), .brush_en(brush_en),
         .br_ox(br_ox), .br_oy(br_oy), .br_oz(br_oz), .brush_rgb(paint),

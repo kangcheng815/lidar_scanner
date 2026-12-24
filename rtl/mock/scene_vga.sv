@@ -2,6 +2,7 @@
 // Live view uses the game renderer and copies complete frames during VGA blanking.
 module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     input wire clk, pixel_clk, rst, scene_valid, grayscale,
+    input wire small_dots,           // live: dots one pixel smaller, redraws at once
     input wire [5:0] yaw, pitch,
     output logic [5:0] displayed_yaw,
     output wire frame_start, ready,
@@ -13,8 +14,8 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
 );
     typedef enum logic [2:0] {WAIT_SCENE, LAUNCH, DRAW, WAIT_BLANK, COPY, DISPLAY} state_t;
     state_t state;
-    logic [11:0] view_cfg;
-    wire [11:0] requested = {pitch,yaw};
+    logic [12:0] view_cfg;
+    wire [12:0] requested = {small_dots,pitch,yaw};
     logic show, blank;
     (* ASYNC_REG="TRUE" *) logic [1:0] blank_sync=0;
     logic blank_prev;
@@ -85,12 +86,16 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     wire we;
     wire [16:0] wa, ra;
     wire [11:0] wd, rd;
-    // Points arrive in sweep order. Compare the local slope to distinguish
+    // Points arrive in sweep order. Compare the slope over four points (about
+    // two degrees, so range noise does not dominate) to distinguish
     // horizontal surfaces without knowing the sensor's height above the floor.
     // Stage the deltas for one cycle; scene_prepare holds data until ready.
     wire draw_ready;
-    logic sampled, have_prev;
-    logic [47:0] prev;
+    logic sampled;
+    logic [3:0] have;
+    wire have_prev = have[3];
+    logic [47:0] hist [0:3];
+    wire [47:0] prev = hist[3];
     logic [16:0] dx, dy, dz;
     function automatic [16:0] delta(input signed [15:0] a, b);
         delta = a >= b ? a-b : b-a;
@@ -98,10 +103,11 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     always_ff @(posedge clk) begin
         if (rst || frame_start) begin
             sampled <= 0;
-            have_prev <= 0;
+            have <= 0;
         end else if (valid && ready) begin
-            prev <= data[63:16];
-            have_prev <= 1;
+            hist[0] <= data[63:16];
+            for (int k=1;k<4;k++) hist[k] <= hist[k-1];
+            have <= {have[2:0],1'b1};
             sampled <= 0;
         end else if (valid && !sampled) begin
             dx <= delta(data[63:48],prev[47:32]);
@@ -138,7 +144,7 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
                   .FLOOR_BG(LIVE ? 12'h234 : 12'h753)) renderer (
         .clk, .rst, .start(frame_start), .done,
         .cam_x(16'sd0), .cam_y(16'sd0), .cam_z(HEIGHT[15:0]),
-        .sin_y(sy), .cos_y(cy), .sin_p(sp), .cos_p(cp),
+        .dot_trim(view_cfg[12]), .sin_y(sy), .cos_y(cy), .sin_p(sp), .cos_p(cp),
         .body_en(1'b0), .body_x(16'd0), .body_y(16'd0), .body_z(16'd0),
         .body_clr(1'b0), .brush_en(1'b0), .br_ox(12'd0), .br_oy(12'd0),
         .br_oz(12'd0), .brush_rgb(12'd0), .col_ax(16'd0), .col_ay(16'd0),

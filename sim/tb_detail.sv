@@ -2,7 +2,7 @@
 // Full-size synthetic point stream, including the second half of the DDR buffer.
 // 16 clocks per modelled read, not a timing model of the physical DDR controller.
 module tb_detail;
-    localparam integer N=131071;
+    localparam integer N=267467;
     bit clk, pixel_clk, rst=1;
     always #5 clk=!clk;
     always #16.25 pixel_clk=!pixel_clk;
@@ -13,7 +13,7 @@ module tb_detail;
     integer i=0, gap=0, cycles=0;
     wire valid = sending && gap==0;
     scene_vga #(.LIVE(1)) video (
-        .clk, .pixel_clk, .rst, .scene_valid(!rst), .grayscale(1'b0),
+        .clk, .pixel_clk, .rst, .scene_valid(!rst), .grayscale(1'b0), .small_dots(1'b0),
         .yaw(6'd0), .pitch(6'd61), .displayed_yaw(),
         .frame_start, .ready, .valid, .last(i==N-1), .data(points[i]),
         .rendered, .red(), .green(), .blue(), .hs(), .vs());
@@ -42,5 +42,5 @@ module tb_detail;
         $display("PASS detail: %d points, 76800 pixels, %d UI cycles",i,cycles);
         $finish;
     end
-    initial #150000000 $fatal(1,"timeout");
+    initial #300000000 $fatal(1,"timeout");
 endmodule

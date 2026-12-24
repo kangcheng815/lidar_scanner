@@ -60,6 +60,7 @@ module game_render #(
     // camera: position in mm, sines/cosines in Q1.14
     input  wire signed [15:0] cam_x, cam_y, cam_z,
     input  wire signed [15:0] sin_y, cos_y, sin_p, cos_p,
+    input  wire               dot_trim,      // ANGULAR_SPLATS only: dots one pixel smaller
     // hider body
     input  wire               body_en,
     input  wire signed [15:0] body_x, body_y, body_z,
@@ -531,8 +532,8 @@ module game_render #(
             // At the scan origin, sampling pitch is angular. Compensate for
             // perspective stretch near the edges without enlarging close points.
             if (ANGULAR_SPLATS && !is_body)
-                size <= (qu >= 128 || qv >= 112) ? 5'd6 :
-                        (qu >= 80 || qv >= 80) ? 5'd5 : 5'd4;
+                size <= ((qu >= 128 || qv >= 112) ? 5'd6 :
+                         (qu >= 80 || qv >= 80) ? 5'd5 : 5'd4) - {4'd0, dot_trim};
             u     <= rgt[18] ? 11'sd160 - $signed({3'b0, qu}) : 11'sd160 + $signed({3'b0, qu});
             v     <= upc[18] ? 11'sd120 + $signed({3'b0, qv}) : 11'sd120 - $signed({3'b0, qv});
             state <= S_SPL2;

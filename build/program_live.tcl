@@ -1,9 +1,11 @@
-# Volatile JTAG only. No argument lists devices; "load" programs the live build.
+# Volatile JTAG only. No argument lists devices; "load" programs the live build,
+# "load fine" the slow one (0.25 degree stations, three LiDAR turns each).
 set root [file normalize [file dirname [info script]]/..]
-set bit $root/build/out_live/viewer/room_filtered_200.bit
-if {$argv ni {{} load}} {error "Expected no arguments or -tclargs load"}
-set load [expr {$argv eq "load"}]
-if {$load && ![file isfile $bit]} {error "Build first with build/build_scan.tcl -tclargs bit live"}
+set fine [expr {$argv eq "load fine"}]
+set bit $root/build/out_live/[expr {$fine ? "fine/room_quarter_3turns.bit" : "viewer/room_filtered_200.bit"}]
+if {$argv ni {{} load {load fine}}} {error "Expected no arguments, -tclargs load or -tclargs load fine"}
+set load [expr {$argv ne ""}]
+if {$load && ![file isfile $bit]} {error "Build first with build/build_scan.tcl -tclargs bit [expr {$fine ? {fine} : {live}}]"}
 open_hw_manager
 connect_hw_server
 set targets [get_hw_targets -quiet]
@@ -17,6 +19,7 @@ if {[llength $targets] == 1} {
         set device [lindex $devices 0]
         set_property PROGRAM.FILE $bit $device
         program_hw_devices $device
+        puts "Loaded $bit"
         puts "Loaded filtered keyboard room viewer, double-tabs-up one-way 200 degree JD1 scanner. Check cable clearance, LED14 and LED7 before pressing BTNC."
     }
     close_hw_target

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiDAR 轉台雲台 3D</title>
+<meta name="claude:search" content="可旋轉的 3D 模型，展示側放 LiDAR 掃描器的轉台雲台：步進馬達、608 軸承塔、8 mm 軸、轉盤、支架、相機與配重。可以拖曳視角、調整轉台角度、播放掃描、切換直驅或皮帶減速，並打開爆炸圖。下方附零件清單、3D 列印設定、組裝順序與誤差預算。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf6);--mute:light-dark(#4a5064,#a3abc4);--zone:light-dark(#eef2ff,#121833);--line:light-dark(#cfd6f0,#26305a);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-weight:600;line-height:1.1;margin:0}
+.strip{background:var(--co);color:#fff;padding:18px max(4vw,16px)}
+.strip h1{font-size:clamp(26px,3.6vw,40px)}
+.strip p{margin:6px 0 0;opacity:.9;font-size:15px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 310px;border-bottom:1px solid var(--line)}
+#view{position:relative;height:clamp(400px,66vh,720px);background:var(--zone);overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;transform:translate(-50%,-130%);background:var(--bg);color:var(--ink);border:1.5px solid var(--co2);border-radius:4px;padding:1px 7px;font-size:13px;white-space:nowrap}
+#load{position:absolute;left:16px;top:14px;color:var(--mute);font-size:14px}
+aside{padding:18px 16px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line)}
+.read span{display:block;color:var(--mute);font-size:13px}
+.read b{font:600 44px/1 "Space Grotesk",sans-serif;color:var(--co2)}
+.read small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--co)}
+button{font:600 15px Inter,"Noto Sans TC",sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1.5px solid var(--co2);background:var(--bg);color:var(--co2);cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--co);border-color:var(--co);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.views button{padding:0 4px;font-size:14px}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.tg label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--co)}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.figs div{font-size:13px;color:var(--mute)}
+.figs b{display:block;font:600 22px/1.2 "Space Grotesk",sans-serif;color:var(--ink)}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.band h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:6px}
+.band > p{margin:0 0 18px;color:var(--mute);max-width:70ch}
+.zone{background:var(--zone)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-width:1240px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font:600 13px Inter,"Noto Sans TC",sans-serif;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+td:first-child{font-weight:600}
+.tag{display:inline-block;font-size:13px;padding:0 6px;border-radius:3px;background:var(--zone);border:1px solid var(--line)}
+.tag.p{background:var(--co);border-color:var(--co);color:#fff}
+ul.set{margin:0;padding-left:1.1em}ul.set li{margin-bottom:6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;max-width:1240px;counter-reset:s}
+.steps div{background:var(--bg);padding:14px 14px 16px;border-top:4px solid var(--co)}
+.steps b{display:block;font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-size:17px;margin-bottom:4px}
+.steps div::before{counter-increment:s;content:counter(s);font:600 28px/1 "Space Grotesk",sans-serif;color:var(--co2);display:block;margin-bottom:6px}
+.steps p{margin:0;font-size:15px;color:var(--mute)}
+.bars{max-width:900px;display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:18px;background:var(--co);border-radius:2px}
+.bar i.ok{background:var(--line)}
+.bar em{font-style:normal;font-weight:600;text-align:right}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}aside{border-left:0}.grid2{grid-template-columns:minmax(0,1fr)}#view{height:clamp(360px,58vh,560px)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-weight:400}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 4em}.bar i{grid-column:1/-1;grid-row:2}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="strip">
+  <h1>LiDAR 轉台雲台・方案 B</h1>
+  <p>LD14P 側放，垂直軸水平轉 0–180°。拖曳旋轉視角、滾輪縮放、右鍵拖曳平移。</p>
+</header>
+
+<main class="top">
+  <div id="view"><div id="load">載入 3D 引擎中…</div><div id="labels"></div></div>
+  <aside>
+    <div class="read"><span>轉台角度 α</span><b id="aval">45.0°</b><small id="steps">≈ 510 半步</small></div>
+    <input type="range" id="alpha" min="0" max="180" step="0.5" value="45" aria-label="轉台角度">
+    <button id="play" class="main">播放一次掃描 0→180°</button>
+    <div class="seg" role="group" aria-label="驅動方式">
+      <button id="dDirect" aria-pressed="true">直驅</button>
+      <button id="dBelt" aria-pressed="false">皮帶 3:1</button>
+    </div>
+    <div class="tg">
+      <label><input type="checkbox" id="tExplode">爆炸圖</label>
+      <label><input type="checkbox" id="tScan" checked>掃描平面</label>
+      <label><input type="checkbox" id="tShell" checked>外殼透明</label>
+      <label><input type="checkbox" id="tLabels" checked>標籤</label>
+    </div>
+    <div class="views" role="group" aria-label="視角">
+      <button data-v="iso">等角</button><button data-v="front">正面</button><button data-v="side">側面</button><button data-v="top">俯視</button>
+    </div>
+    <div class="figs">
+      <div><b id="fStep">0.088°</b>每半步</div>
+      <div><b id="fBack">≈ 52 mm</b>背隙在 3 m 外</div>
+      <div><b id="fRate">17 半步</b>每圈 LiDAR 前進 1.5°</div>
+      <div><b>35 mm</b>兩顆軸承間距</div>
+    </div>
+  </aside>
+</main>
+
+<section class="band">
+  <div class="grid2">
+    <div>
+      <h2>零件清單</h2>
+      <p>藍色是要自己印的件，其餘是買現成的或手邊已有的。</p>
+      <table class="stack">
+        <thead><tr><th>零件</th><th>規格</th><th>來源</th><th>備註</th></tr></thead>
+        <tbody id="parts"></tbody>
+      </table>
+    </div>
+    <div>
+      <h2>列印設定</h2>
+      <p>軸承孔和 D 形孔最吃公差，先印小試配環再印整件。</p>
+      <ul class="set" id="print"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="band zone">
+  <h2>組裝順序</h2>
+  <p>每一步裝完先用手轉一下，確認沒有卡點再往下。</p>
+  <div class="steps" id="asm"></div>
+</section>
+
+<section class="band">
+  <h2>3 m 外的誤差：背隙最大，只朝一個方向掃描就能避開</h2>
+  <p>角度誤差 × 距離＝點雲偏差。藍色是這個設計要處理的項目，灰色是半步本身的解析度。</p>
+  <div class="bars" id="err"></div>
+  <p class="note">尺寸依 28BYJ-48、608ZZ、GT2 的常見規格估算；LD14P 與 OV7670 畫成近似外型，背隙 1° 是估計值。開始畫列印檔前，先用卡尺量實物、用雷射筆實測背隙。</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- text sections ---------- */
+const parts = [
+  ['底座外殼', '150×150×56 mm，壁厚 3 mm', 1, '底部 4 顆橡膠腳墊；內部空間可放配重壓穩'],
+  ['馬達座柱', '兩柱孔距 35 mm，M3 熱熔螺母', 1, '和底座一體列印；皮帶版改長槽孔，用來調皮帶張力'],
+  ['28BYJ-48 + ULN2003', '5 V，出力軸 Ø5、雙削平 3 mm', 0, '已有。軸心偏離馬達中心約 8 mm'],
+  ['聯軸器（直驅版）', '5 mm 對 8 mm，鋁製撓性', 0, '吸收兩軸的小偏心，轉動方向不能有間隙'],
+  ['GT2 皮帶輪 20T + 60T（皮帶版）', '6 mm 寬，中心距約 50 mm', 0, '閉口皮帶約 184 mm，依買到的長度調中心距'],
+  ['608ZZ 軸承 ×2', '8×22×7 mm', 0, '上下間距 35 mm，轉軸才不會歪'],
+  ['8 mm 光軸', '直驅 70 mm／皮帶 80 mm', 0, '可用 M8 螺桿代替，但跳動較大'],
+  ['軸承塔', 'Ø36×52 mm，法蘭 Ø56', 1, '鎖在底座頂面，兩顆軸承壓入'],
+  ['轉盤 + 輪轂', 'Ø110×5 mm，輪轂 M3 頂絲', 1, '輪轂底面壓在上軸承內圈上'],
+  ['L 形支架', '4 mm 立板，高 70 mm', 1, '用 LD14P 的固定耳鎖上；加墊片調側向偏移 e'],
+  ['相機臂 + OV7670', '臂長 12 mm', 1, '相機放在掃描平面外側，不擋雷射'],
+  ['配重', 'M8 螺帽疊', 0, '組好後找重心，加到轉盤用手撥不會偏轉為止'],
+  ['槽型光電開關 + 擋片', '槽寬約 3–5 mm', 0, '擋片列印在轉盤底面；開關接 PMOD JD 做歸零'],
+];
+$('parts').innerHTML = parts.map(p =>
+  `<tr><td>${p[0]}</td><td>${p[1]}</td><td><span class="tag${p[2] ? ' p' : ''}">${p[2] ? '列印' : '購買／已有'}</span></td><td>${p[3]}</td></tr>`).join('');
+
+const print = [
+  'PETG 或 PLA；4 圈外牆、填充 40%，轉盤和支架用 50%。',
+  '軸承孔先試 Ø22.1–22.2 mm，壓入要緊，用手壓得進去、不會自己掉出來。',
+  '馬達 D 形孔：Ø5.1、平面間 3.1 mm，再加一顆 M3 頂絲頂在平面上。',
+  'M3 螺絲孔 Ø3.2；螺母用熱熔銅螺母，不要直接攻塑膠。',
+  '軸承塔直立列印，孔才會圓；轉盤平放列印。',
+  'L 形支架讓立板平躺列印，層線方向才不會被 LiDAR 的重量拉開。',
+];
+$('print').innerHTML = print.map(t => `<li>${t}</li>`).join('');
+
+const asm = [
+  ['試配環', '印軸承孔與 D 形孔的小環，量好公差再印正式件。'],
+  ['馬達鎖進底座', '28BYJ-48 鎖在座柱上，出力軸朝上、對準軸承塔中心。'],
+  ['軸承壓入塔', '兩顆 608 壓到底，塔鎖在底座頂面。'],
+  ['裝軸與聯軸器', '8 mm 軸由上穿過軸承，下端接聯軸器，頂絲鎖在削平面。'],
+  ['轉盤', '輪轂套上軸、頂絲鎖緊，用手轉一圈確認沒有晃動。'],
+  ['支架與 LD14P', '雷射中心盡量對齊轉軸；量 d、e、h 填進規格書。'],
+  ['配重與走線', '調配重讓重心落在軸上；線材留一段鬆弛的圈。'],
+  ['雷射筆測背隙', '來回轉到同一角度，看牆上光點差多少。'],
+];
+$('asm').innerHTML = asm.map(a => `<div><b>${a[0]}</b><p>${a[1]}</p></div>`).join('');
+
+const err = [
+  ['每圈步數設錯（4096 vs 4076）', 92, 1],
+  ['齒輪背隙約 1°（直驅）', 52, 1],
+  ['轉軸歪斜 0.5°', 26, 1],
+  ['背隙經 3:1 皮帶減速', 17, 1],
+  ['一個半步 0.088°', 4.6, 0],
+];
+$('err').innerHTML = err.map(e =>
+  `<div class="bar"><span>${e[0]}</span><i class="${e[2] ? '' : 'ok'}" style="width:${e[1] / 92 * 100}%"></i><em>${e[1]} mm</em></div>`).join('');
+
+/* ---------- 3D ---------- */
+if (!window.THREE || !THREE.OrbitControls) { $('load').textContent = '3D 引擎載入失敗，請重新整理頁面。'; }
+else {
+const view = $('view'), lblBox = $('labels');
+$('load').remove();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const R = new THREE.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.insertBefore(R.domElement, lblBox);
+const S = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+cam.up.set(0, 0, 1);
+const ctl = new THREE.OrbitControls(cam, R.domElement);
+ctl.enableDamping = true;
+const VIEWS = { iso: [330, -300, 250], front: [0, 520, 150], side: [520, 0, 150], top: [0, -2, 600] };
+function setView(v) { cam.position.set(...VIEWS[v]); ctl.target.set(0, 10, 112); ctl.update(); }
+setView('iso');
+
+S.add(new THREE.HemisphereLight(0xffffff, 0x6b7699, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(250, -320, 520); S.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-300, 260, 200); S.add(fill);
+const grid = new THREE.GridHelper(640, 32, 0x9aa8d8, 0xc6cfee);
+grid.rotation.x = Math.PI / 2; grid.material.transparent = true; grid.material.opacity = 0.55; S.add(grid);
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0.05 }, o));
+const mat = {
+  print: M(0x1240e0, { roughness: 0.5 }),
+  shell: M(0x1240e0, { transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }),
+  steel: M(0xc8cdd6, { metalness: 0.85, roughness: 0.28 }),
+  alu: M(0xa9b0bb, { metalness: 0.7, roughness: 0.35 }),
+  motor: M(0xb7bdc6, { metalness: 0.6, roughness: 0.4 }),
+  cap: M(0x2e63d6),
+  dark: M(0x1c1f26, { roughness: 0.45 }),
+  black: M(0x0e0f12, { roughness: 0.8 }),
+  glass: M(0x31364a, { metalness: 0.3, roughness: 0.15 }),
+  pcb: M(0x16324f),
+  nut: M(0x9aa0a8, { metalness: 0.8, roughness: 0.35 }),
+  rubber: M(0x24262b, { roughness: 0.95 }),
+  wire: M(0x2b2b30, { roughness: 0.7 }),
+  scan: new THREE.MeshBasicMaterial({ color: 0x1240e0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }),
+  cover: new THREE.MeshBasicMaterial({ color: 0x1240e0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }),
+};
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x1240e0, transparent: true, opacity: 0.7 });
+
+function add(geo, m, parent, x, y, z) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; }
+function box(w, d, h, x, y, z, m, p) { return add(new THREE.BoxGeometry(w, d, h), m, p, x, y, z); }
+function cyl(r, h, x, y, z, m, p, axis = 'z', seg = 40) {
+  const o = add(new THREE.CylinderGeometry(r, r, h, seg), m, p, x, y, z);
+  if (axis === 'z') o.rotation.x = Math.PI / 2; else if (axis === 'x') o.rotation.z = Math.PI / 2;
+  return o;
+}
+function ring(ro, ri, h, x, y, z0, m, p) {
+  const s = new THREE.Shape(); s.absarc(0, 0, ro, 0, Math.PI * 2, false);
+  const hole = new THREE.Path(); hole.absarc(0, 0, ri, 0, Math.PI * 2, true); s.holes.push(hole);
+  return add(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 40 }), m, p, x, y, z0);
+}
+function edges(mesh) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 30), edgeMat); mesh.add(l); return mesh; }
+
+const parts3 = [];
+function part(parent, ex) { const g = new THREE.Group(); g.userData.ex = new THREE.Vector3(...ex); parent.add(g); parts3.push(g); return g; }
+function anchor(parent, x, y, z, text) { const a = new THREE.Object3D(); a.position.set(x, y, z); parent.add(a); labels.push({ a, text }); return a; }
+const labels = [];
+
+const W = new THREE.Group(); S.add(W);
+const rot = new THREE.Group(); W.add(rot);       // turns with the platform (angle alpha)
+
+/* fixed parts */
+const feet = part(W, [0, 0, 0]);
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) cyl(7, 4, sx * 62, sy * 62, 2, mat.rubber, feet);
+
+const base = part(W, [0, 0, 0]);
+const shellBox = edges(box(150, 150, 56, 0, 0, 32, mat.shell, base));
+anchor(base, -60, -75, 52, '底座外殼（列印）');
+
+const posts = part(W, [0, 0, -45]);
+const postL = cyl(4, 41, -17.5, 8, 24.5, mat.print, posts);
+const postR = cyl(4, 41, 17.5, 8, 24.5, mat.print, posts);
+
+const motor = part(W, [0, 0, -45]);
+const mBody = new THREE.Group(); motor.add(mBody);
+cyl(14, 19, 0, 8, 36.5, mat.motor, mBody);
+box(42, 7, 1, 0, 8, 45.5, mat.motor, mBody);
+box(17, 7, 16, 0, 24, 36, mat.cap, mBody);
+cyl(4.5, 1.5, 0, 0, 46.75, mat.motor, mBody);
+const mShaft = new THREE.Group(); mShaft.position.set(0, 0, 0); mBody.add(mShaft);
+cyl(2.5, 10, 0, 0, 51, mat.steel, mShaft);
+const motorA = anchor(mBody, 0, 8, 30, '28BYJ-48');
+
+const coupler = part(W, [0, 0, -22]);
+const cplRot = new THREE.Group(); coupler.add(cplRot);
+cyl(9.5, 20, 0, 0, 58, mat.alu, cplRot);
+for (const z of [55, 61]) cyl(9.7, 1.2, 0, 0, z, mat.dark, cplRot);
+box(3, 2, 4, 9.5, 0, 64, mat.dark, cplRot);
+const cplA = anchor(coupler, 10, 0, 58, '聯軸器 5→8 mm');
+
+const belt = part(W, [0, 0, -22]);
+const bigP = new THREE.Group(); belt.add(bigP);
+cyl(19.1, 7, 0, 0, 52.5, mat.alu, bigP, 'z', 60);
+cyl(21, 1, 0, 0, 48.5, mat.alu, bigP, 'z', 60);
+box(4, 3, 7.4, 16, 0, 52.5, mat.dark, bigP);
+const smallP = new THREE.Group(); smallP.position.set(50, 0, 0); belt.add(smallP);
+cyl(6.4, 7, 0, 0, 52.5, mat.alu, smallP, 'z', 30);
+box(2.5, 2, 7.4, 5, 0, 52.5, mat.dark, smallP);
+{
+  const r1 = 19.9, r2 = 7.2, C = 50, t = 1.2;
+  const path = (a, b) => { const th = Math.acos((a - b) / C), s = new THREE.Shape(), n = 48;
+    for (let i = 0; i <= n; i++) { const q = th + (2 * Math.PI - 2 * th) * i / n; s.lineTo(a * Math.cos(q), a * Math.sin(q)); }
+    for (let i = 0; i <= n; i++) { const q = -th + 2 * th * i / n; s.lineTo(C + b * Math.cos(q), b * Math.sin(q)); }
+    return s; };
+  const outer = path(r1 + t, r2 + t), inner = path(r1, r2);
+  outer.holes.push(new THREE.Path(inner.getPoints().reverse()));
+  add(new THREE.ExtrudeGeometry(outer, { depth: 6, bevelEnabled: false }), mat.black, belt, 0, 0, 49.5);
+}
+const beltA = anchor(belt, 25, -18, 55, 'GT2 皮帶 20T→60T');
+
+const tower = part(W, [0, 0, 22]);
+edges(cyl(18, 52, 0, 0, 86, mat.shell, tower, 'z', 48));
+ring(28, 18, 4, 0, 0, 60, mat.print, tower);
+for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2 + Math.PI / 4; cyl(2.2, 4.4, 23 * Math.cos(q), 23 * Math.sin(q), 62, mat.dark, tower, 'z', 12); }
+anchor(tower, -18, 0, 95, '軸承塔（列印）');
+
+const b1 = part(W, [0, 0, 8]), b2 = part(W, [0, 0, 48]);
+for (const [g, z] of [[b1, 70], [b2, 105]]) { ring(11, 4, 7, 0, 0, z, mat.steel, g); ring(9, 6, 7.2, 0, 0, z - 0.1, mat.black, g); }
+anchor(b1, 11, 0, 73, '608 軸承（下）');
+anchor(b2, 11, 0, 108, '608 軸承（上）');
+
+const shaftP = part(W, [0, 0, 70]);
+const shaft = cyl(4, 68, 0, 0, 92, mat.steel, shaftP);
+anchor(shaftP, 4, 0, 90, '8 mm 光軸');
+
+const sensor = part(W, [0, -35, 0]);
+box(8, 8, 36, 0, -45, 78, mat.print, sensor);
+box(14, 12, 4, 0, -45, 98, mat.dark, sensor);
+box(14, 2.5, 12, 0, -48.5, 106, mat.dark, sensor);
+box(14, 2.5, 12, 0, -41.5, 106, mat.dark, sensor);
+anchor(sensor, 0, -50, 112, '歸零：槽型光電');
+
+/* rotating parts */
+const plat = part(rot, [0, 0, 90]);
+cyl(12, 14, 0, 0, 119, mat.print, plat);
+cyl(55, 5, 0, 0, 118.5, mat.print, plat, 'z', 72);
+cyl(1.6, 6, 12.5, 0, 119, mat.dark, plat, 'x', 12);
+box(10, 1.5, 14, 0, -45, 109, mat.print, plat);   // home flag
+anchor(plat, 45, 30, 121, '轉盤（列印）');
+
+const brk = part(rot, [0, 0, 135]);
+box(4, 108, 70, -31, 18, 156, mat.print, brk);
+box(22, 108, 4, -42, 18, 123, mat.print, brk);
+for (const y of [-30, 18, 66]) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(18, 0); s.lineTo(0, 30); s.lineTo(0, 0);
+  const g = add(new THREE.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false }), mat.print, brk, -33, y - 1.5, 125);
+  g.rotation.x = Math.PI / 2; g.rotation.y = Math.PI;
+}
+anchor(brk, -33, -36, 185, 'L 形支架（列印）');
+
+const lid = part(rot, [55, 0, 135]);
+box(22, 96.5, 59.8, -18, 18, 155, mat.dark, lid);
+for (const z of [133, 177]) box(4, 8, 8, -27, 70, z, mat.dark, lid);
+box(4, 8, 8, -27, -34, 155, mat.dark, lid);
+const rotor = new THREE.Group(); rotor.position.set(1.5, 0, 155); lid.add(rotor);
+cyl(21, 17, 0, 0, 0, mat.black, rotor, 'x', 48);
+cyl(19, 1, 9, 0, 0, mat.glass, rotor, 'x', 48);
+box(6, 4, 7, 0, 21, 0, mat.glass, rotor);
+const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1.5, 24, 155), 90, 0x1240e0, 14, 8);
+lid.add(arrow);
+anchor(lid, -18, 50, 186, 'LD14P（側放）');
+anchor(lid, 1.5, 118, 155, '0°（雙耳端）');
+
+const scanG = new THREE.Group(); scanG.position.set(1.5, 0, 155); lid.add(scanG);
+{
+  const d = add(new THREE.CircleGeometry(300, 72), mat.scan, scanG, 0, 0, 0); d.rotation.y = Math.PI / 2;
+  const pts = []; for (let i = 0; i < 12; i++) { const q = i * Math.PI / 6; pts.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 300 * Math.cos(q), 300 * Math.sin(q))); }
+  scanG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1240e0, transparent: true, opacity: 0.35 })));
+}
+
+const camP = part(rot, [-40, 0, 145]);
+box(14, 8, 8, -40, 34, 172, mat.print, camP);
+box(34, 1.6, 34, -64, 36, 172, mat.pcb, camP);
+cyl(7, 10, -64, 42, 172, mat.dark, camP, 'y', 32);
+cyl(4.5, 1, -64, 47.5, 172, mat.glass, camP, 'y', 32);
+anchor(camP, -64, 36, 190, 'OV7670');
+
+const cw = part(rot, [30, -30, 105]);
+cyl(9, 3, 32, -30, 122.5, mat.print, cw);
+for (let i = 0; i < 4; i++) cyl(7.5, 6.5, 32, -30, 127.5 + i * 7, mat.nut, cw, 'z', 6);
+cyl(4, 34, 32, -30, 138, mat.steel, cw, 'z', 16);
+anchor(cw, 32, -30, 156, '配重（M8 螺帽）');
+
+/* scan coverage on the floor, and the LiDAR cable */
+const cover = new THREE.Mesh(new THREE.BufferGeometry(), mat.cover); cover.position.z = 0.6; S.add(cover);
+let cable = null;
+const cableA = anchor(W, 0, 0, 0, '線材留鬆弛');
+
+/* ---------- state ---------- */
+let alpha = 45, belted = false, ex = 0, exTo = 0, play = null, spin = 0;
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function setDrive(b) {
+  belted = b;
+  $('dDirect').setAttribute('aria-pressed', !b); $('dBelt').setAttribute('aria-pressed', b);
+  const sx = b ? 50 : 0;
+  mBody.position.x = sx; postL.position.x = sx - 17.5; postR.position.x = sx + 17.5;
+  coupler.visible = !b; belt.visible = b;
+  const z0 = b ? 46 : 58; shaft.scale.y = (126 - z0) / 68; shaft.position.z = (126 + z0) / 2;
+  $('fStep').textContent = b ? '0.029°' : '0.088°';
+  $('fBack').textContent = b ? '≈ 17 mm' : '≈ 52 mm';
+  $('fRate').textContent = b ? '51 半步' : '17 半步';
+  setAlpha(alpha);
+}
+function setAlpha(a) {
+  alpha = a;
+  const q = a * Math.PI / 180;
+  rot.rotation.z = q; cplRot.rotation.z = q; bigP.rotation.z = q;
+  mShaft.rotation.z = q * (belted ? 3 : 1); smallP.rotation.z = q * 3;
+  $('alpha').value = a;
+  $('aval').textContent = a.toFixed(1) + '°';
+  $('steps').textContent = '≈ ' + Math.round(a * 4076 / 360 * (belted ? 3 : 1)) + ' 半步（馬達）';
+  const L = Math.max(q, 0.002), g = new THREE.RingGeometry(70, 300, Math.max(2, Math.ceil(a / 3)), 1, Math.PI / 2, L);
+  const g2 = new THREE.RingGeometry(70, 300, Math.max(2, Math.ceil(a / 3)), 1, Math.PI * 1.5, L);
+  cover.geometry.dispose(); cover.geometry = mergeTwo(g, g2);
+  buildCable();
+}
+function mergeTwo(a, b) {
+  const pa = a.attributes.position.array, pb = b.attributes.position.array;
+  const ia = Array.from(a.index.array), ib = Array.from(b.index.array).map(i => i + pa.length / 3);
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(pa.length + pb.length); pos.set(pa); pos.set(pb, pa.length);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ia.concat(ib));
+  a.dispose(); b.dispose(); return g;
+}
+function buildCable() {
+  if (cable) { W.remove(cable); cable.geometry.dispose(); cable = null; }
+  if (ex > 0.01) { cableA.visible = false; return; }
+  const q = alpha * Math.PI / 180, h = q / 2;
+  const R2 = (p, a) => v3(p.x * Math.cos(a) - p.y * Math.sin(a), p.x * Math.sin(a) + p.y * Math.cos(a), p.z);
+  const pts = [R2(v3(-20, -31, 150), q), R2(v3(-24, -48, 140), q), R2(v3(-30, -70, 118), h * 1.2), R2(v3(-10, -88, 96), h * 0.6), v3(40, -88, 78), v3(55, -76, 61)];
+  const c = new THREE.CatmullRomCurve3(pts);
+  cable = new THREE.Mesh(new THREE.TubeGeometry(c, 60, 1.8, 8, false), mat.wire); W.add(cable);
+  cableA.visible = true; cableA.position.copy(c.getPoint(0.55));
+}
+
+/* ---------- UI ---------- */
+$('alpha').addEventListener('input', e => { play = null; setAlpha(+e.target.value); });
+$('play').addEventListener('click', () => { play = { t0: performance.now() }; });
+$('dDirect').addEventListener('click', () => setDrive(false));
+$('dBelt').addEventListener('click', () => setDrive(true));
+$('tExplode').addEventListener('change', e => { exTo = e.target.checked ? 1 : 0; });
+$('tScan').addEventListener('change', e => { scanG.visible = cover.visible = e.target.checked; });
+$('tShell').addEventListener('change', e => {
+  const t = e.target.checked; mat.shell.transparent = t; mat.shell.opacity = t ? 0.18 : 1; mat.shell.depthWrite = !t; mat.shell.needsUpdate = true;
+});
+$('tLabels').addEventListener('change', e => { lblBox.style.display = e.target.checked ? '' : 'none'; });
+for (const b of document.querySelectorAll('[data-v]')) b.addEventListener('click', () => setView(b.dataset.v));
+
+lblBox.innerHTML = labels.map((l, i) => `<div class="lb" id="lb${i}"></div>`).join('');
+labels.forEach((l, i) => { l.el = $('lb' + i); l.el.textContent = l.text; });
+
+function themeBg() {
+  const s = getComputedStyle(view);
+  S.background = new THREE.Color(s.backgroundColor.startsWith('rgb') ? s.backgroundColor : '#eef2ff');
+  const dark = S.background.r + S.background.g + S.background.b < 1;
+  grid.material.opacity = dark ? 0.25 : 0.55;
+}
+themeBg();
+new MutationObserver(themeBg).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeBg);
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(view);
+
+const tmp = new THREE.Vector3();
+function placeLabels() {
+  const w = view.clientWidth, h = view.clientHeight;
+  for (const l of labels) {
+    let vis = true, o = l.a;
+    while (o) { if (!o.visible) { vis = false; break; } o = o.parent; }
+    l.a.getWorldPosition(tmp); tmp.project(cam);
+    if (!vis || tmp.z > 1) { l.el.style.display = 'none'; continue; }
+    l.el.style.display = '';
+    l.el.style.left = ((tmp.x + 1) / 2 * w) + 'px';
+    l.el.style.top = ((1 - tmp.y) / 2 * h) + 'px';
+  }
+}
+
+setDrive(false);
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (play) {
+    const t = (now - play.t0) / 6000;
+    setAlpha(Math.min(180, Math.round(t * 360) / 2));
+    if (t >= 1) play = null;
+  }
+  if (ex !== exTo) {
+    ex += Math.sign(exTo - ex) * Math.min(Math.abs(exTo - ex), reduce ? 1 : dt * 1.8);
+    for (const p of parts3) p.position.copy(p.userData.ex).multiplyScalar(ex);
+    buildCable();
+  }
+  if (!reduce) { spin += dt * 2 * Math.PI * 1.5; rotor.rotation.x = spin; }
+  ctl.update();
+  R.render(S, cam);
+  placeLabels();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>

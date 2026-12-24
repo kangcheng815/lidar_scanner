@@ -45,7 +45,7 @@ module top_scan (
     (* ASYNC_REG="TRUE" *) reg [1:0] button;
     always @(posedge clk) button <= {button[0],BTNC};
     wire [15:0] plane, pos, retries;
-    wire [16:0] display_count;
+    wire [21:0] display_count;
     wire [21:0] count, addr;
     wire [63:0] data, wdata, rdata;
     wire [3:0] fault;
@@ -71,7 +71,16 @@ module top_scan (
     wire trigger = released && button[1] && live;
     wire flip_vertical = 1'b0;
     wire clockwise = grid_addr[2];
-    scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(401), .LIMIT(131071), .TABLE_FILE("live.mem"),
+`ifdef FINE_SCAN
+    // 0.25 degree stations, three LiDAR turns each. A longer capture is likelier
+    // to meet a bad packet, so allow more attempts.
+    scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(801), .TABLE_FILE("live_fine.mem"),
+                .REVS(3), .RETRIES(5),
+`else
+    scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(401), .TABLE_FILE("live.mem"),
+`endif
+                // Laser plane sits about 15 mm in front of the motor axis (+LATERAL is backward).
+                .LATERAL(-15),
                 .MIN_MM(200), .REQUIRE_SPAWN(0)) core (
 `else
     wire trigger = button[1];
@@ -86,22 +95,28 @@ module top_scan (
         .ready, .valid, .last, .data);
 `ifdef LIVE_BOARD
     assign scan_rx = JD1;
-    assign USB_TX = JD1;
+    // The PC gets every LiDAR byte plus a marker whenever a capture starts or ends.
+    usb_tap tap (.clk, .rst, .rx(JD1), .clockwise, .active, .scene_valid, .fault,
+                 .plane(plane[13:0]), .tx(USB_TX));
     // Two-degree bins, ending at 100 (200 degrees).
+`ifdef FINE_SCAN
+    wire [6:0] progress = plane[9:3];
+`else
     wire [6:0] progress = plane[8:2];
+`endif
     assign LED = {rendered, calibrated, active, moving, fault, live, progress};
     wire [5:0] yaw, pitch, displayed_yaw;
     look_keys keys (.clk, .rst(rst || !scene_valid), .ps2_clk(PS2_CLK),
                     .ps2_data(PS2_DATA), .displayed_yaw, .yaw, .pitch);
     scene_vga #(.LIVE(1)) video (
-        .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(1'b0),
+        .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(1'b0), .small_dots(grid_addr[0]),
         .yaw, .pitch, .displayed_yaw,
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
         .hs(VGA_HS), .vs(VGA_VS), .rendered);
 `elsif MOCK_BOARD
     mock_lidar replay (.clk, .rst, .start(button[1]), .active,
         .stop(scene_valid || fault != 0), .plane, .tx(scan_rx));
-    scene_vga video (.clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(grid_addr[0]),
+    scene_vga video (.clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(grid_addr[0]), .small_dots(1'b0),
         .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
         .hs(VGA_HS), .vs(VGA_VS), .rendered);

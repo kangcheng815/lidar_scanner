@@ -4,7 +4,8 @@
 module scene_prepare #(
     parameter integer LIMIT = 32768,
     parameter integer BASE = 4000000,
-    parameter bit REQUIRE_SPAWN = 1
+    parameter bit REQUIRE_SPAWN = 1,
+    parameter bit DIRECT = 0     // show every raw point in place: no LIMIT, no copy
 ) (
     input logic clk, rst, start,
     input logic [21:0] count,
@@ -16,7 +17,7 @@ module scene_prepare #(
     input logic [13:0] grid_addr,
     output logic occupied,
     output logic scene_valid, rejected,
-    output logic [16:0] display_count,
+    output logic [21:0] display_count,
     input logic frame_start, ready,
     output logic valid, last,
     output logic [63:0] data
@@ -26,7 +27,7 @@ module scene_prepare #(
     state_t state;
     logic [13:0] clear_addr;
     logic [21:0] index;
-    logic [16:0] selected, cursor;
+    logic [21:0] selected, cursor;
     logic [22:0] accum;
     logic signed [16:0] x, y, z;
     logic [6:0] col, row;
@@ -47,7 +48,7 @@ module scene_prepare #(
 
     assign req = state == FETCH || state == STORE || state == READ_POINT;
     assign we = state == STORE;
-    assign addr = we ? BASE + selected : state == READ_POINT ? BASE + cursor : index;
+    assign addr = we ? BASE + selected : state == READ_POINT ? (DIRECT ? 0 : BASE) + cursor : index;
     assign valid = state == SEND;
     assign last = valid && cursor == display_count-1;
     assign rejected = state == ERROR;
@@ -64,7 +65,7 @@ module scene_prepare #(
                 accum <= 0;
                 blocked <= 0;
                 clear_addr <= 0;
-                display_count <= count < LIMIT ? count : LIMIT;
+                display_count <= DIRECT || count < LIMIT ? count : LIMIT;
                 state <= count == 0 ? ERROR : CLEAR;
             end
             CLEAR: begin
@@ -88,7 +89,8 @@ module scene_prepare #(
             MARK: begin
                 if (in_grid && offset_cells(row) + offset_cells(col) < 3)
                     blocked <= 1;
-                if (sum >= count) begin
+                if (DIRECT) state <= ADVANCE;
+                else if (sum >= count) begin
                     accum <= sum - count;
                     state <= STORE;
                 end else begin
@@ -104,7 +106,7 @@ module scene_prepare #(
                 index <= index + 1'b1;
                 state <= index == count-1 ? PUBLISH : FETCH;
             end
-            PUBLISH: if ((REQUIRE_SPAWN && blocked) || selected != display_count) state <= ERROR;
+            PUBLISH: if ((REQUIRE_SPAWN && blocked) || (!DIRECT && selected != display_count)) state <= ERROR;
             else begin
                 scene_valid <= 1;
                 state <= READY;

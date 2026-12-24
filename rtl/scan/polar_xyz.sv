@@ -20,6 +20,13 @@ module polar_xyz #(
     logic signed [53:0] xc, xs, es, ec, wx, wy, wz;
     // Live DDR metadata: 12-bit range in 16 mm units and 4-bit reflectivity.
     logic [15:0] metadata;
+    // Both stay constant long before PROJECT. Registering them here keeps the
+    // position table and the multipliers in separate clock cycles.
+    logic signed [17:0] ca_q, sa_q;
+    always_ff @(posedge clk) begin
+        ca_q <= ca;
+        sa_q <= sa;
+    end
 
     function automatic signed [27:0] atan_step(input logic [4:0] n);
         case (n)
@@ -85,10 +92,10 @@ module polar_xyz #(
                 if (i == 17) state <= PROJECT;
             end
             PROJECT: begin
-                xc <= radial * ca;
-                xs <= radial * sa;
-                es <= (LATERAL * 54'sd65536) * sa;
-                ec <= (LATERAL * 54'sd65536) * ca;
+                xc <= radial * ca_q;
+                xs <= radial * sa_q;
+                es <= (LATERAL * 54'sd65536) * sa_q;
+                ec <= (LATERAL * 54'sd65536) * ca_q;
                 wz <= (HEIGHT * 54'sd4294967296) + ((COVER_RIGHT ? -y : y) <<< 16);
                 state <= SUM;
             end

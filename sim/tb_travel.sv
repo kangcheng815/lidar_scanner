@@ -2,6 +2,13 @@
 // Exercise the production schedule and stepper with accelerated packet events.
 // The serial replay and renderer are covered independently by tb_live.
 module tb_travel;
+`ifdef FINE_SCAN
+    localparam integer PLANES=801;
+    localparam TABLE="live_fine.mem";
+`else
+    localparam integer PLANES=401;
+    localparam TABLE="live.mem";
+`endif
     bit clk, start;
     bit rst=1;
     always #5 clk=!clk;
@@ -12,8 +19,8 @@ module tb_travel;
     logic [15:0] prev_pos=0;
     int steps=0, accepted=0;
     wire bad = active && plane==155 && retries==0;
-    scan_ctrl #(.CLK_HZ(1000), .PLANES(401), .SETTLE(1), .GUARD(1),
-                .TABLE_FILE("live.mem")) ctrl (
+    scan_ctrl #(.CLK_HZ(1000), .PLANES(PLANES), .SETTLE(1), .GUARD(1),
+                .TABLE_FILE(TABLE)) ctrl (
         .clk, .rst, .start, .pos, .moving, .packet_end(1'b1), .bad,
         .complete(active), .drained(1'b1), .fatal(1'b0), .count,
         .go, .zero, .target, .plane, .active, .rollback, .prepare,
@@ -34,7 +41,7 @@ module tb_travel;
         prev_pos <= pos;
         if (active) begin
             if (moving || pos!==target || plane!=accepted) $fatal(1,"capture at wrong position");
-            if (pos != (plane == 400 ? 2275 : (plane*4096+360)/720)) $fatal(1,"wrong half-degree target");
+            if (pos != (plane == PLANES-1 ? 2275 : (plane*4096*200+180*(PLANES-1))/(360*(PLANES-1)))) $fatal(1,"wrong target");
             if (!bad) accepted++;
             count <= count+1;
         end
@@ -55,7 +62,7 @@ module tb_travel;
         @(negedge clk);
         start=0;
         wait(prepare);
-        if (pos!=2275 || steps!=2275 || retries!=1 || accepted!=401 || count!=401)
+        if (pos!=2275 || steps!=2275 || retries!=1 || accepted!=PLANES || count!=PLANES)
             $fatal(1,"incorrect travel, retry or final position");
         manual=1;
         command(2276);
@@ -63,8 +70,8 @@ module tb_travel;
         command(2274);
         repeat(10) @(negedge clk);
         if (moving || pos!=2275 || steps!=2275) $fatal(1,"unsafe command accepted");
-        $display("PASS travel: 401 captures, 2275 forward steps, retry, reverse and overflow rejected");
+        $display("PASS travel: %0d captures, 2275 forward steps, retry, reverse and overflow rejected",PLANES);
         $finish;
     end
-    initial #500000 $fatal(1,"travel timeout");
+    initial #1000000 $fatal(1,"travel timeout");
 endmodule

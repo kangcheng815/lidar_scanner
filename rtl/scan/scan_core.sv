@@ -8,6 +8,7 @@ module scan_core #(
     parameter bit COVER_RIGHT=1,
     parameter integer CAPACITY=4000000, LIMIT=32768,
     parameter integer MAX_POS=0, MIN_MM=1,
+    parameter integer REVS=1, RETRIES=2,     // LiDAR turns per station, attempts after a bad one
     parameter bit LIVE=0, REQUIRE_SPAWN=1,
     parameter TABLE_FILE="scan.mem"
 ) (
@@ -18,7 +19,7 @@ module scan_core #(
     output logic moving, active, scene_valid,
     output logic [3:0] fault,
     output logic [21:0] count,
-    output logic [16:0] display_count,
+    output logic [21:0] display_count,
     output logic req, we,
     output logic [21:0] addr,
     output logic [63:0] wdata,
@@ -63,12 +64,12 @@ module scan_core #(
         .jog_fwd(1'b0), .jog_rev(1'b0), .rev(1'b0), .go, .zero,
         .target, .coil, .pos, .moving);
     scan_ctrl #(.PLANES(PLANES), .CLK_HZ(CLK_HZ), .SETTLE(SETTLE),
-                .GUARD(GUARD), .TIMEOUT(TIMEOUT), .TABLE_FILE(TABLE_FILE)) ctrl (
+                .GUARD(GUARD), .RETRIES(RETRIES), .TIMEOUT(TIMEOUT), .TABLE_FILE(TABLE_FILE)) ctrl (
         .clk, .rst, .start, .moving, .pos, .packet_end(pt_valid && pt_last),
         .bad, .complete, .drained(filter_empty && idle), .fatal, .count,
         .zero, .go, .active, .rollback, .prepare, .failed,
         .target, .plane, .ca, .sa, .checkpoint, .retries);
-    sweep_capture #(.MAX_GAP(MAX_GAP)) sweep (
+    sweep_capture #(.MAX_GAP(MAX_GAP), .REVS(REVS)) sweep (
         .clk, .active, .valid(pt_valid), .theta, .distance, .take, .complete, .gap);
     // Orientation is fixed for the entire scan. Always measure the sweep
     // using the original clockwise sensor angles, even with a flipped mount.
@@ -134,7 +135,7 @@ module scan_core #(
             else if (rejected) fault <= 4;
         end
     end
-    scene_prepare #(.LIMIT(LIMIT), .REQUIRE_SPAWN(REQUIRE_SPAWN)) scene (
+    scene_prepare #(.LIMIT(LIMIT), .REQUIRE_SPAWN(REQUIRE_SPAWN), .DIRECT(LIVE)) scene (
         .clk, .rst, .start(prepare), .count, .req(scene_req), .we(scene_we),
         .addr(scene_addr), .wdata(scene_word), .ack(ack && preparing), .rdata,
         .grid_addr, .occupied, .scene_valid(published), .rejected,

@@ -32,7 +32,7 @@ def room(fine):
             theta = (round(36000*j/667) + (27000 if fine else 9000)) % 36000
             distance, intensity = cast_detail(theta, axis)
             points.append((*project(theta, distance, -s, c), intensity >> 4))
-    limit = 131071 if fine else 32768
+    limit = len(points) if fine else 32768
     indices = (np.arange(1, limit+1)*len(points)+limit-1)//limit - 1
     selected = np.array(points)[indices]
     if fine:

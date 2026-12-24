@@ -1,10 +1,15 @@
-# Vivado batch. Pass "ip" for generation only or "bit" for implementation.
+# Vivado batch. Pass "ip" for generation only or "bit" for implementation,
+# then nothing, "mock", "live" or "fine" (live with 0.25 degree stations, three turns).
 set root [file normalize [file dirname [info script]]/..]
 set mock [expr {[lindex $argv 1] eq "mock"}]
-set live [expr {[lindex $argv 1] eq "live"}]
+set fine [expr {[lindex $argv 1] eq "fine"}]
+set live [expr {$fine || [lindex $argv 1] eq "live"}]
 set out [expr {$mock ? "$root/build/out_mock/vga" : "$root/build/out_scan"}]
-if {$live} {set out $root/build/out_live/viewer}
+if {$live} {set out $root/build/out_live/[expr {$fine ? "fine" : "viewer"}]}
 file mkdir $out
+set bitname [expr {$fine ? "room_quarter_3turns.bit" : $live ? "room_filtered_200.bit" : "top_scan.bit"}]
+# A failed build must not leave an older bitstream that looks current.
+if {[lindex $argv 0] eq "bit"} {file delete -force $out/$bitname}
 create_project -force scanner $out/board -part xc7a100tcsg324-1
 set board $::env(XILINX_VIVADO)/data/boards/board_files/nexys-a7-100t/D.0/1.3
 if {$mock} {
@@ -16,8 +21,8 @@ if {$mock} {
     add_files [list $root/rtl/mock/mock_lidar.sv $out/mock_index.mem $out/mock_bytes.mem]
 }
 if {$live} {
-    set_property verilog_define LIVE_BOARD [current_fileset]
-    add_files [list $root/data/live.mem $root/data/sin1024.mem]
+    set_property verilog_define [expr {$fine ? "LIVE_BOARD FINE_SCAN" : "LIVE_BOARD"}] [current_fileset]
+    add_files [list $root/data/live.mem $root/data/live_fine.mem $root/data/sin1024.mem]
     add_files -fileset constrs_1 $root/constr/live_keyboard.xdc
 }
 if {$mock || $live} {
@@ -37,6 +42,7 @@ set_property top top_scan [current_fileset]
 set flags {}
 if {$mock} {set flags {-verilog_define MOCK_BOARD}}
 if {$live} {set flags {-verilog_define LIVE_BOARD}}
+if {$fine} {lappend flags -verilog_define FINE_SCAN}
 synth_design -top top_scan -part xc7a100tcsg324-1 {*}$flags
 set_property IOSTANDARD LVCMOS33 [get_ports CLK100MHZ]
 write_checkpoint -force $out/scan_synth.dcp
@@ -54,6 +60,5 @@ if {[lindex $argv 0] eq "bit"} {
             }
         }
     }
-    set bitname [expr {$live ? "room_filtered_200.bit" : "top_scan.bit"}]
     write_bitstream -force $out/$bitname
 }
