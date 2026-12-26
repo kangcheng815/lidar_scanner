@@ -207,6 +207,7 @@ module tb_cam_sccb;
     wire [7:0] pid, ver;
     ov7670_init #(.QDIV(QDIV), .WAIT_CYC(50)) dut (
         .clk(clk), .rst(rst), .start(start), .bars(bars),
+        .wr(1'b0), .wr_addr(8'h00), .wr_data(8'h00),
         .busy(busy), .done(done), .nack(nack), .pid(pid), .ver(ver), .id_ok(id_ok),
         .sioc(sioc), .siod(siod));
     sccb_slave_model cam (.sioc(sioc), .siod(siod));

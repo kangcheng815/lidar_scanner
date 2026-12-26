@@ -6,6 +6,7 @@
 #   cam_sccb  ov7670_init + sccb_master vs an SCCB slave model
 #   cam_dvp   dvp_rx + cam_frame_buf vs a DVP camera model, with injected faults
 #   cam_top   top_camera end to end; the captured frame is left in sim\out\cam_top.ppm
+#   ring      top_ring: a 3-photo ring decoded from the UART line (slow)
 
 $ErrorActionPreference = 'Stop'
 $viv = if ($env:VIVADO_BIN) { $env:VIVADO_BIN } else { "C:\Xilinx\Vivado\2024.2\bin" }
@@ -14,16 +15,19 @@ $rtl = Join-Path $sim '..\rtl'
 Set-Location $sim
 New-Item -ItemType Directory -Force out | Out-Null
 
-& "$viv\xvlog.bat" --nolog "$rtl\vga_game.v" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'xvlog failed (vga_game.v)' }
+& "$viv\xvlog.bat" --nolog "$rtl\vga_game.v" "$rtl\stepper_ctrl.v" "$rtl\uart_tx.v" "$rtl\seg7_driver.v" `
+    "$rtl\bin2bcd16.v" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'xvlog failed (Verilog modules)' }
 & "$viv\xvlog.bat" --nolog -sv "$rtl\camera\sccb_master.sv" "$rtl\camera\ov7670_init.sv" "$rtl\camera\dvp_rx.sv" `
-    "$rtl\camera\cam_frame_buf.sv" "$rtl\camera\top_camera.sv" "$sim\tb_camera.sv" | Out-Null
+    "$rtl\camera\cam_frame_buf.sv" "$rtl\camera\top_camera.sv" "$rtl\camera\top_ring.sv" `
+    "$sim\tb_camera.sv" "$sim\tb_ring.sv" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'xvlog failed (camera)' }
 
 $runs = @(
     @{ top = 'tb_cam_sccb'; name = 'cam_sccb' },
     @{ top = 'tb_cam_dvp';  name = 'cam_dvp'  },
-    @{ top = 'tb_cam_top';  name = 'cam_top'  }
+    @{ top = 'tb_cam_top';  name = 'cam_top'  },
+    @{ top = 'tb_ring';     name = 'ring'     }
 )
 
 $fail = 0

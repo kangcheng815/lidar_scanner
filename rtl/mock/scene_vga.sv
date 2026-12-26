@@ -143,7 +143,9 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     logic [11:0] color;
     always_comb begin
         if (LIVE) begin
-            if (flat_surface && pz < HEIGHT)
+            // grayscale (live): photo colours where point_color found one (bit 0).
+            if (grayscale && data[0]) color = data[15:4];
+            else if (flat_surface && pz < HEIGHT)
                 color = {tone-4'd2,tone-4'd3,tone-4'd4};
             else if (flat_surface)
                 color = {tone+4'd2,tone+4'd2,tone+4'd1};

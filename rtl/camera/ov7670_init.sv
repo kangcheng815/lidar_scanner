@@ -12,6 +12,10 @@
 // pattern, which is what the first board test uses. The pattern number is
 // {SCALING_YSC[7], SCALING_XSC[7]}: 0 off, 1 shifting "1" (bytes 01 02 04 ..),
 // 2 colour bars, 3 fade to gray.
+//
+// After the table (done = 1), a wr pulse writes one more register, wr_addr =
+// wr_data, e.g. COM8 to freeze or release auto exposure. done drops for that
+// write; wr is ignored at any other time.
 `timescale 1ns / 1ps
 module ov7670_init #(
     parameter int QDIV     = 250,           // SCCB quarter period (100 kHz)
@@ -21,6 +25,9 @@ module ov7670_init #(
     input  logic       rst,
     input  logic       start,               // pulse: run the sequence again
     input  logic       bars,                // colour-bar test pattern
+    input  logic       wr,                  // pulse while done: write one register
+    input  logic [7:0] wr_addr,
+    input  logic [7:0] wr_data,
     output logic       busy,
     output logic       done,                // level: table written
     output logic       nack,                // level: some transfer was not acknowledged
@@ -201,11 +208,12 @@ module ov7670_init #(
         endcase
     endfunction
 
-    typedef enum logic [2:0] {S_IDLE, S_WAIT0, S_RESET, S_WAIT1, S_PID, S_VER, S_TABLE, S_DONE} state_t;
+    typedef enum logic [3:0] {S_IDLE, S_WAIT0, S_RESET, S_WAIT1, S_PID, S_VER, S_TABLE, S_DONE, S_ONE} state_t;
     state_t     st;
     logic [31:0] wcnt;
     logic [7:0]  idx;
     logic        req, issued;
+    logic [7:0]  one_addr, one_data;
 
     logic       m_start, m_rd, m_busy, m_done, m_nack;
     logic [7:0] m_addr, m_wdata, m_rdata;
@@ -225,11 +233,12 @@ module ov7670_init #(
         S_RESET: begin m_addr = 8'h12; m_wdata = 8'h80; end
         S_PID:   begin m_addr = 8'h0A; m_rd = 1'b1; end
         S_VER:   begin m_addr = 8'h0B; m_rd = 1'b1; end
+        S_ONE:   begin m_addr = one_addr; m_wdata = one_data; end
         default: ;
         endcase
     end
     assign m_start = !issued && !m_busy &&
-                     (st == S_RESET || st == S_PID || st == S_VER ||
+                     (st == S_RESET || st == S_PID || st == S_VER || st == S_ONE ||
                       (st == S_TABLE && entry != 16'hFFFF));
     assign busy  = st != S_IDLE && st != S_DONE;
     assign done  = st == S_DONE;
@@ -263,6 +272,13 @@ module ov7670_init #(
             S_TABLE:
                 if (entry == 16'hFFFF) st <= S_DONE;
                 else if (m_done) idx <= idx + 1'b1;
+            S_DONE:
+                if (wr) begin
+                    one_addr <= wr_addr;
+                    one_data <= wr_data;
+                    st       <= S_ONE;
+                end
+            S_ONE:   if (m_done) st <= S_DONE;
             default: ;
             endcase
         end

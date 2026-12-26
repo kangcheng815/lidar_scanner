@@ -8,6 +8,7 @@ module scan_ctrl #(
     parameter TABLE_FILE="scan.mem"
 ) (
     input logic clk, rst, start, restart, moving,
+    input logic hold,                        // stay at the station (a photo is being taken)
     input logic [15:0] pos,
     input logic packet_end, bad, complete, drained, fatal,
     input logic [21:0] count,
@@ -15,7 +16,8 @@ module scan_ctrl #(
     output logic [15:0] target, plane,
     output logic signed [17:0] ca, sa,
     output logic [21:0] checkpoint,
-    output logic [15:0] retries
+    output logic [15:0] retries,
+    output logic station                     // a plane is done and the table stands still
 );
     typedef enum logic [3:0] {IDLE, REF, ISSUE, WAIT_POS, SETTLE_POS, FLUSH,
         ALIGN, CAPTURE, DRAIN, RETRY, NEXT_PLANE, FINISH, STOP, ERROR} state_t;
@@ -32,6 +34,7 @@ module scan_ctrl #(
     assign rollback = state == RETRY;
     assign prepare = state == FINISH;
     assign failed = state == ERROR;
+    assign station = state == NEXT_PLANE;
 
     always_ff @(posedge clk) begin
         if (rst) begin
@@ -85,7 +88,8 @@ module scan_ctrl #(
                     attempts <= attempts + 1;
                     state <= ISSUE;
                 end
-                NEXT_PLANE: if (plane == PLANES-1) state <= FINISH;
+                NEXT_PLANE: if (hold) ;
+                else if (plane == PLANES-1) state <= FINISH;
                 else begin
                     plane <= plane + 1'b1;
                     attempts <= 0;

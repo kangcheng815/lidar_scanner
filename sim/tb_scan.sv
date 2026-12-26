@@ -38,6 +38,14 @@ module tb_scan;
     logic [51:0] schedule [0:PLANES-1];
 
     wire away;
+    // COLOR only, tied off
+    wire scanning, station, aux_ack;
+    wire hold=0, aux_busy=0, aux_req=0, aux_we=0, color_on=0, rotate_ccw=0, shot_ok=0;
+    wire [21:0] aux_addr=0;
+    wire [21:0] colored;
+    wire [63:0] aux_wdata=0;
+    wire [15:0] yaw0=0, shot_pos=0;
+    wire [3:0] shot;
     scan_core #(.CLK_HZ(230400*DIV), .SPR(SPR), .PLANES(PLANES),
                 .SETTLE(500), .GUARD(100), .LIMIT(K),
                 .TABLE_FILE("test_scan.mem")) dut (.*);

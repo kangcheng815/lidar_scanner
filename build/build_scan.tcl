@@ -1,13 +1,15 @@
 # Vivado batch. Pass "ip" for generation only or "bit" for implementation,
-# then nothing, "mock", "live" or "fine" (live with 0.25 degree stations, three turns).
+# then nothing, "mock", "live" or "fine" (live with 0.25 degree stations, three turns),
+# or "color" (fine plus the OV7670 on JA/JB: photos during the scan, coloured points).
 set root [file normalize [file dirname [info script]]/..]
 set mock [expr {[lindex $argv 1] eq "mock"}]
-set fine [expr {[lindex $argv 1] eq "fine"}]
+set color [expr {[lindex $argv 1] eq "color"}]
+set fine [expr {$color || [lindex $argv 1] eq "fine"}]
 set live [expr {$fine || [lindex $argv 1] eq "live"}]
 set out [expr {$mock ? "$root/build/out_mock/vga" : "$root/build/out_scan"}]
-if {$live} {set out $root/build/out_live/[expr {$fine ? "fine" : "viewer"}]}
+if {$live} {set out $root/build/out_live/[expr {$color ? "color" : $fine ? "fine" : "viewer"}]}
 file mkdir $out
-set bitname [expr {$fine ? "room_quarter_3turns.bit" : $live ? "room_filtered_200.bit" : "top_scan.bit"}]
+set bitname [expr {$color ? "room_color.bit" : $fine ? "room_quarter_3turns.bit" : $live ? "room_filtered_200.bit" : "top_scan.bit"}]
 # A failed build must not leave an older bitstream that looks current.
 if {[lindex $argv 0] eq "bit"} {file delete -force $out/$bitname}
 create_project -force scanner $out/board -part xc7a100tcsg324-1
@@ -21,11 +23,15 @@ if {$mock} {
     add_files [list $root/rtl/mock/mock_lidar.sv $out/mock_index.mem $out/mock_bytes.mem]
 }
 if {$live} {
-    set_property verilog_define [expr {$fine ? "LIVE_BOARD FINE_SCAN" : "LIVE_BOARD"}] [current_fileset]
+    set_property verilog_define [expr {$color ? "LIVE_BOARD FINE_SCAN COLOR_SCAN" : $fine ? "LIVE_BOARD FINE_SCAN" : "LIVE_BOARD"}] [current_fileset]
     add_files [list $root/data/live.mem $root/data/live_fine.mem $root/data/sin1024.mem \
                     $root/data/ld14p_shift.mem $root/data/sin8192.mem]
     add_files [list $root/rtl/bin2bcd16.v $root/rtl/seg7_driver.v]
     add_files -fileset constrs_1 [list $root/constr/live_keyboard.xdc $root/constr/live_display.xdc]
+}
+if {$color} {
+    add_files [list $root/rtl/camera/photo_store.sv $root/rtl/camera/ov7670_init.sv                     $root/rtl/camera/sccb_master.sv $root/rtl/camera/dvp_rx.sv]
+    add_files -fileset constrs_1 $root/constr/nexys_a7_color.xdc
 }
 if {$mock || $live} {
     add_files [list $root/rtl/mock/scene_vga.sv $root/rtl/mock/lidar_monitor.sv $root/data/splat_span.mem \
@@ -45,6 +51,7 @@ set flags {}
 if {$mock} {set flags {-verilog_define MOCK_BOARD}}
 if {$live} {set flags {-verilog_define LIVE_BOARD}}
 if {$fine} {lappend flags -verilog_define FINE_SCAN}
+if {$color} {lappend flags -verilog_define COLOR_SCAN}
 synth_design -top top_scan -part xc7a100tcsg324-1 {*}$flags
 set_property IOSTANDARD LVCMOS33 [get_ports CLK100MHZ]
 write_checkpoint -force $out/scan_synth.dcp

@@ -72,6 +72,7 @@ module top_camera #(
     logic [7:0] pid, ver;
     ov7670_init #(.QDIV(SCCB_QDIV), .WAIT_CYC(INIT_WAIT)) init (
         .clk(clk), .rst(rst), .start(init_kick), .bars(bars),
+        .wr(1'b0), .wr_addr(8'h00), .wr_data(8'h00),
         .busy(init_busy), .done(init_done), .nack(init_nack),
         .pid(pid), .ver(ver), .id_ok(id_ok),
         .sioc(CAM_SIOC), .siod(CAM_SIOD));

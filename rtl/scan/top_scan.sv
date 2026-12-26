@@ -15,7 +15,15 @@ module top_scan (
     output wire VGA_HS, VGA_VS,
 `endif
     input wire CLK100MHZ, CPU_RESETN, BTNC, JD1,
+`ifdef COLOR_SCAN
+    input wire CAM_PCLK, CAM_VSYNC, CAM_HREF,
+    input wire [7:0] CAM_D,
+    output wire CAM_XCLK, CAM_RESET, CAM_PWDN,
+    inout wire CAM_SIOC, CAM_SIOD,
+    input wire [15:0] SW,
+`else
     input wire [13:0] SW,
+`endif
     output wire [3:0] JC,
     output wire [15:0] LED,
     output wire USB_TX,
@@ -57,9 +65,23 @@ module top_scan (
     wire [15:0] ceiling_a, ceiling_b;
     (* ASYNC_REG="TRUE" *) reg [13:0] sw_meta, grid_addr;
     always @(posedge clk) begin
-        sw_meta <= SW;
+        sw_meta <= SW[13:0];
         grid_addr <= sw_meta;
     end
+    // Photos and colour (COLOR_SCAN), tied off in the other builds.
+    wire scanning, station, hold, aux_busy, aux_req, aux_we, aux_ack, color_on, rotate_ccw, shot_ok;
+    wire [21:0] aux_addr, colored;
+    wire [63:0] aux_wdata;
+    wire [15:0] yaw0, shot_pos;
+    wire [3:0] shot;
+    wire camera_ready, frozen;
+`ifndef COLOR_SCAN
+    assign {hold, aux_busy, aux_req, aux_we, color_on, rotate_ccw, shot_ok} = 7'd0;
+    assign aux_addr = 22'd0;
+    assign aux_wdata = 64'd0;
+    assign {yaw0, shot_pos} = 32'd0;
+    assign {camera_ready, frozen} = 2'd0;
+`endif
     wire req, we, ack, mem_error;
     wire scan_rx, frame_start;
 `ifdef SCAN_VIDEO
@@ -90,6 +112,10 @@ module top_scan (
     // to meet a bad packet, so allow more attempts.
     scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(801), .TABLE_FILE("live_fine.mem"),
                 .MAX_SCANS(2),            // 1.6 million points each
+`ifdef COLOR_SCAN
+                // Photos from word 3887104 to the end of the 32 MB (16 x 320 x 240 x 2 bytes).
+                .COLOR(1), .PHOTO_BASE(3887104), .CAPACITY(3887104),
+`endif
                 .REVS(3), .RETRIES(5),
 `else
     scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(401), .TABLE_FILE("live.mem"),
@@ -112,6 +138,8 @@ module top_scan (
 `endif
         .clk, .rst, .start(trigger), .rx(scan_rx), .coil(JC), .plane, .pos,
         .flip_vertical, .clockwise, .redo, .rewind, .away,
+        .scanning, .station, .hold, .aux_busy, .aux_req, .aux_we, .aux_addr, .aux_wdata, .aux_ack,
+        .color_on, .yaw0, .rotate_ccw, .shot, .shot_ok, .shot_pos, .colored,
         .retries, .moving, .active, .scene_valid, .fault, .count, .display_count,
         .number, .no_room, .align_bad, .pose_bad, .ceiling_a, .ceiling_b,
         .req, .we, .addr, .wdata, .ack, .mem_error, .rdata,
@@ -137,7 +165,41 @@ module top_scan (
         digits_a <= shown_a == 0 ? 16'hffff : bcd_a[15:0];
         digits_b <= shown_b == 0 ? 16'hffff : bcd_b[15:0];
     end
-    seg7_driver display (.clk, .digits({digits_a,digits_b}), .dp_mask(8'd0), .an(AN),
+`ifdef COLOR_SCAN
+    // Decimal points, left to right: camera answered, exposure frozen (a scan with photos
+    // is under way); rightmost: the latest scan got colours.
+    // SW15 up: photos in the scans that start from now on. SW14 up: show their colours.
+    // Camera heading at the start of a scan: CAM_YAW + SW[7:6] x 90 degrees + SW[13:8]
+    // degrees (signed). SW5 up: the photo is turned counter-clockwise to stand upright.
+    // These are read when a scan ends, so a wrong heading needs the scan again (SW3: redo).
+    // 0: facing the forward arrow (where the LD14P's head points at the start mark), which
+    // is +X of the points. 16384 = 90 degrees to its left, and so on.
+    localparam integer CAM_YAW = 0;
+    (* ASYNC_REG="TRUE" *) reg [1:0] photo_meta, photo_sw;
+    always @(posedge clk) begin
+        photo_meta <= SW[15:14];
+        photo_sw <= photo_meta;
+    end
+    wire [4:0] taken;
+    assign yaw0 = 16'(CAM_YAW) + {grid_addr[7:6], 14'd0} + 16'($signed(grid_addr[13:8]) * 182);
+    assign rotate_ccw = grid_addr[5];
+    assign color_on = taken != 0;
+    photo_store #(.PHOTO_BASE(3887104)) photos (
+        .clk, .rst, .enable(photo_sw[1]), .scanning, .station, .pos, .hold,
+        .shot, .shot_ok, .shot_pos, .taken, .retries(), .camera_ready, .frozen, .busy(aux_busy),
+        .req(aux_req), .we(aux_we), .addr(aux_addr), .wdata(aux_wdata), .ack(aux_ack),
+        .cam_pclk(CAM_PCLK), .cam_vsync(CAM_VSYNC), .cam_href(CAM_HREF), .cam_d(CAM_D),
+        .cam_reset(CAM_RESET), .cam_pwdn(CAM_PWDN), .cam_sioc(CAM_SIOC), .cam_siod(CAM_SIOD));
+    // 25 MHz XCLK from the pixel clock, forwarded through an output DDR flop.
+    ODDR #(.DDR_CLK_EDGE("SAME_EDGE")) xclk_out (
+        .Q(CAM_XCLK), .C(pixel_clk), .CE(1'b1), .D1(1'b1), .D2(1'b0), .R(1'b0), .S(1'b0));
+    wire photo_view = photo_sw[0];
+    wire [7:0] dots = {camera_ready, frozen, 5'd0, colored != 0};
+`else
+    wire photo_view = 1'b0;
+    wire [7:0] dots = 8'd0;
+`endif
+    seg7_driver display (.clk, .digits({digits_a,digits_b}), .dp_mask(dots), .an(AN),
                          .seg({CG,CF,CE,CD,CC,CB,CA}), .dp(DP));
     // Two-degree bins, ending at 100 (200 degrees). Counts down while rewinding.
 `ifdef FINE_SCAN
@@ -151,7 +213,7 @@ module top_scan (
     look_keys keys (.clk, .rst(rst || !scene_valid), .ps2_clk(PS2_CLK),
                     .ps2_data(PS2_DATA), .displayed_yaw, .yaw, .pitch);
     scene_vga #(.LIVE(1)) video (
-        .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(1'b0), .small_dots(grid_addr[0]),
+        .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(photo_view), .small_dots(grid_addr[0]),
         .yaw, .pitch, .displayed_yaw,
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
         .hs(VGA_HS), .vs(VGA_VS), .rendered, .current);

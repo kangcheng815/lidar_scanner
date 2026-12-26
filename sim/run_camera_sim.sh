@@ -8,6 +8,7 @@
 #   cam_dvp   dvp_rx + cam_frame_buf vs a DVP camera model (good frames bit-exact,
 #             short/long/odd lines, missing/extra lines, VSYNC mid-line)
 #   cam_top   top_camera end to end; the captured frame is left in sim/out/cam_top.ppm
+#   ring      top_ring: a 3-photo ring decoded from the UART line (slow)
 set -u
 cd "$(dirname "$0")" || exit 1
 command -v iverilog >/dev/null || { echo "ERROR: iverilog not found (brew install icarus-verilog)"; exit 1; }
@@ -18,13 +19,14 @@ trap 'rm -rf "$build"' EXIT
 fail=0
 
 SRC="../rtl/camera/sccb_master.sv ../rtl/camera/ov7670_init.sv ../rtl/camera/dvp_rx.sv
-     ../rtl/camera/cam_frame_buf.sv ../rtl/camera/top_camera.sv ../rtl/vga_game.v"
+     ../rtl/camera/cam_frame_buf.sv ../rtl/camera/top_camera.sv ../rtl/camera/top_ring.sv ../rtl/vga_game.v
+     ../rtl/stepper_ctrl.v ../rtl/uart_tx.v ../rtl/seg7_driver.v ../rtl/bin2bcd16.v"
 
 # run NAME TOP
 run() {
     local name=$1 top=$2 out line
     # "sorry: constant selects in always_*" is an Icarus limitation note, not an error
-    if ! out=$(iverilog -g2012 -s "$top" -o "$build/$name.vvp" $SRC tb_camera.sv 2>&1); then
+    if ! out=$(iverilog -g2012 -s "$top" -o "$build/$name.vvp" $SRC tb_camera.sv tb_ring.sv 2>&1); then
         line="FAIL: compile failed
 $out"
     else
@@ -40,5 +42,6 @@ $out"
 run cam_sccb tb_cam_sccb
 run cam_dvp  tb_cam_dvp
 run cam_top  tb_cam_top
+run ring     tb_ring
 
 if [ "$fail" -gt 0 ]; then echo "$fail run(s) FAILED"; exit 1; else echo "ALL PASS"; fi
