@@ -41,11 +41,11 @@ module sccb_slave_model #(
 
     realtime t_scl = -1.0e6, t_sda = -1.0e6;
     always @(scl) begin
-        if ($realtime - t_sda < MARGIN) errors = errors + 1;
+        if ($realtime > 0 && $realtime - t_sda < MARGIN) errors = errors + 1;
         t_scl = $realtime;
     end
     always @(sda) begin
-        if ($realtime - t_scl < MARGIN) errors = errors + 1;
+        if ($realtime > 0 && $realtime - t_scl < MARGIN) errors = errors + 1;
         t_sda = $realtime;
     end
 
@@ -231,19 +231,61 @@ module tb_cam_sccb;
     endtask
 
     // expected writes after the soft reset (independent copy of the table)
-    reg [15:0] exp_tab [0:30];
+    reg [15:0] exp_tab [0:158];
     initial begin
-        exp_tab[0]  = 16'h1204; exp_tab[1]  = 16'h1100; exp_tab[2]  = 16'h0C04;
-        exp_tab[3]  = 16'h3E19; exp_tab[4]  = 16'h703A; exp_tab[5]  = 16'h7135;
-        exp_tab[6]  = 16'h7211; exp_tab[7]  = 16'h73F1; exp_tab[8]  = 16'hA202;
-        exp_tab[9]  = 16'h40D0; exp_tab[10] = 16'h8C00; exp_tab[11] = 16'h0400;
+        exp_tab[0] = 16'h1204; exp_tab[1] = 16'h1100; exp_tab[2] = 16'h0C04;
+        exp_tab[3] = 16'h3E19; exp_tab[4] = 16'h703A; exp_tab[5] = 16'h7135;
+        exp_tab[6] = 16'h7211; exp_tab[7] = 16'h73F1; exp_tab[8] = 16'hA202;
+        exp_tab[9] = 16'h40D0; exp_tab[10] = 16'h8C00; exp_tab[11] = 16'h0400;
         exp_tab[12] = 16'h1500; exp_tab[13] = 16'h3A04; exp_tab[14] = 16'h1716;
         exp_tab[15] = 16'h1804; exp_tab[16] = 16'h3224; exp_tab[17] = 16'h1902;
-        exp_tab[18] = 16'h1A7A; exp_tab[19] = 16'h030A; exp_tab[20] = 16'h1418;
+        exp_tab[18] = 16'h1A7A; exp_tab[19] = 16'h030A; exp_tab[20] = 16'h1438;
         exp_tab[21] = 16'h4FB3; exp_tab[22] = 16'h50B3; exp_tab[23] = 16'h5100;
         exp_tab[24] = 16'h523D; exp_tab[25] = 16'h53A7; exp_tab[26] = 16'h54E4;
         exp_tab[27] = 16'h589E; exp_tab[28] = 16'h3DC0; exp_tab[29] = 16'hB084;
-        exp_tab[30] = 16'h13E7;
+        exp_tab[30] = 16'h7A20; exp_tab[31] = 16'h7B10; exp_tab[32] = 16'h7C1E;
+        exp_tab[33] = 16'h7D35; exp_tab[34] = 16'h7E5A; exp_tab[35] = 16'h7F69;
+        exp_tab[36] = 16'h8076; exp_tab[37] = 16'h8180; exp_tab[38] = 16'h8288;
+        exp_tab[39] = 16'h838F; exp_tab[40] = 16'h8496; exp_tab[41] = 16'h85A3;
+        exp_tab[42] = 16'h86AF; exp_tab[43] = 16'h87C4; exp_tab[44] = 16'h88D7;
+        exp_tab[45] = 16'h89E8; exp_tab[46] = 16'h13E0; exp_tab[47] = 16'h0000;
+        exp_tab[48] = 16'h1000; exp_tab[49] = 16'h0D40; exp_tab[50] = 16'hA505;
+        exp_tab[51] = 16'hAB07; exp_tab[52] = 16'h2495; exp_tab[53] = 16'h2533;
+        exp_tab[54] = 16'h26E3; exp_tab[55] = 16'h9F78; exp_tab[56] = 16'hA068;
+        exp_tab[57] = 16'hA103; exp_tab[58] = 16'hA6D8; exp_tab[59] = 16'hA7D8;
+        exp_tab[60] = 16'hA8F0; exp_tab[61] = 16'hA990; exp_tab[62] = 16'hAA94;
+        exp_tab[63] = 16'h13E5; exp_tab[64] = 16'h0E61; exp_tab[65] = 16'h0F4B;
+        exp_tab[66] = 16'h1602; exp_tab[67] = 16'h1E07; exp_tab[68] = 16'h2102;
+        exp_tab[69] = 16'h2291; exp_tab[70] = 16'h2907; exp_tab[71] = 16'h330B;
+        exp_tab[72] = 16'h350B; exp_tab[73] = 16'h371D; exp_tab[74] = 16'h3871;
+        exp_tab[75] = 16'h392A; exp_tab[76] = 16'h3C78; exp_tab[77] = 16'h4D40;
+        exp_tab[78] = 16'h4E20; exp_tab[79] = 16'h6900; exp_tab[80] = 16'h7410;
+        exp_tab[81] = 16'h8D4F; exp_tab[82] = 16'h8E00; exp_tab[83] = 16'h8F00;
+        exp_tab[84] = 16'h9000; exp_tab[85] = 16'h9100; exp_tab[86] = 16'h9600;
+        exp_tab[87] = 16'h9A00; exp_tab[88] = 16'hB10C; exp_tab[89] = 16'hB20E;
+        exp_tab[90] = 16'hB382; exp_tab[91] = 16'hB80A; exp_tab[92] = 16'h430A;
+        exp_tab[93] = 16'h44F0; exp_tab[94] = 16'h4534; exp_tab[95] = 16'h4658;
+        exp_tab[96] = 16'h4728; exp_tab[97] = 16'h483A; exp_tab[98] = 16'h5988;
+        exp_tab[99] = 16'h5A88; exp_tab[100] = 16'h5B44; exp_tab[101] = 16'h5C67;
+        exp_tab[102] = 16'h5D49; exp_tab[103] = 16'h5E0E; exp_tab[104] = 16'h6C0A;
+        exp_tab[105] = 16'h6D55; exp_tab[106] = 16'h6E11; exp_tab[107] = 16'h6F9F;
+        exp_tab[108] = 16'h6A40; exp_tab[109] = 16'h0140; exp_tab[110] = 16'h0260;
+        exp_tab[111] = 16'h13E7; exp_tab[112] = 16'h4108; exp_tab[113] = 16'h3F00;
+        exp_tab[114] = 16'h7505; exp_tab[115] = 16'h76E1; exp_tab[116] = 16'h4C00;
+        exp_tab[117] = 16'h7701; exp_tab[118] = 16'h4B09; exp_tab[119] = 16'hC960;
+        exp_tab[120] = 16'h4138; exp_tab[121] = 16'h5640; exp_tab[122] = 16'h3411;
+        exp_tab[123] = 16'h3B12; exp_tab[124] = 16'hA488; exp_tab[125] = 16'h9600;
+        exp_tab[126] = 16'h9730; exp_tab[127] = 16'h9820; exp_tab[128] = 16'h9930;
+        exp_tab[129] = 16'h9A84; exp_tab[130] = 16'h9B29; exp_tab[131] = 16'h9C03;
+        exp_tab[132] = 16'h9D4C; exp_tab[133] = 16'h9E3F; exp_tab[134] = 16'h7804;
+        exp_tab[135] = 16'h7901; exp_tab[136] = 16'hC8F0; exp_tab[137] = 16'h790F;
+        exp_tab[138] = 16'hC800; exp_tab[139] = 16'h7910; exp_tab[140] = 16'hC87E;
+        exp_tab[141] = 16'h790A; exp_tab[142] = 16'hC880; exp_tab[143] = 16'h790B;
+        exp_tab[144] = 16'hC801; exp_tab[145] = 16'h790C; exp_tab[146] = 16'hC80F;
+        exp_tab[147] = 16'h790D; exp_tab[148] = 16'hC820; exp_tab[149] = 16'h7909;
+        exp_tab[150] = 16'hC880; exp_tab[151] = 16'h7902; exp_tab[152] = 16'hC8C0;
+        exp_tab[153] = 16'h7903; exp_tab[154] = 16'hC840; exp_tab[155] = 16'h7905;
+        exp_tab[156] = 16'hC830; exp_tab[157] = 16'h7926; exp_tab[158] = 16'h13E7;
     end
 
     // SIOC period inside a byte
@@ -264,9 +306,9 @@ module tb_cam_sccb;
         check(!nack, "no NACK");
         check(cam.errors == 0, "no SCCB protocol errors");
         check(cam.nreads == 2, "two register reads");
-        check(cam.nwrites == 32, "soft reset + 31 table writes");
+        check(cam.nwrites == 160, "soft reset + 159 table writes");
         check(cam.log_addr[0] == 8'h12 && cam.log_data[0] == 8'h80, "first write is COM7 = 80 (reset)");
-        for (n = 0; n < 31; n = n + 1)
+        for (n = 0; n < 159; n = n + 1)
             if ({cam.log_addr[n + 1], cam.log_data[n + 1]} != exp_tab[n]) begin
                 fails = fails + 1;
                 $display("  write %0d: got %h=%h, expected %h=%h", n + 1,
@@ -279,8 +321,8 @@ module tb_cam_sccb;
         bars = 1;
         kick;
         wait_done;
-        check(cam.regs[8'h70] == 8'hBA, "SCALING_XSC = BA (colour bars)");
-        check(cam.nwrites == 32 && cam.errors == 0, "re-init writes, no errors");
+        check(cam.regs[8'h70] == 8'h3A && cam.regs[8'h71] == 8'hB5, "test pattern 2 (8-bar colour bars)");
+        check(cam.nwrites == 160 && cam.errors == 0, "re-init writes, no errors");
 
         // 3. no camera on the bus
         cam.clear_log;
@@ -291,7 +333,7 @@ module tb_cam_sccb;
         check(pid == 8'hFF && !id_ok, "PID reads FF, id_ok low");
         check(cam.nwrites == 0, "nothing written");
 
-        if (fails == 0) $display("PASS: SCCB init, ID read, 32 writes, colour bars, no-camera NACK");
+        if (fails == 0) $display("PASS: SCCB init, ID read, 160 writes, colour bars, no-camera NACK");
         else            $display("FAIL: %0d check(s)", fails);
         $finish;
     end
@@ -410,7 +452,8 @@ module tb_cam_top;
         .CAM_PCLK(pclk), .CAM_VSYNC(vsync), .CAM_HREF(href), .CAM_D(d),
         .CAM_SIOC(sioc), .CAM_SIOD(siod));
 
-    integer fails = 0, fd, x, y, bad;
+    integer fails = 0, fd, x, y, bad, n;
+    reg [2:0] bn;
     reg [11:0] p;
     task check(input cond, input [8*64-1:0] what);
         if (!cond) begin fails = fails + 1; $display("  check failed: %0s", what); end
@@ -460,12 +503,36 @@ module tb_cam_top;
         $fclose(fd);
         check(bad == 0, "frame buffer holds frame 2");
 
+        // SW[2] -> raw bytes at the bar centres
+        sw = 16'h0004;
+        for (n = 0; n < 4; n = n + 1) begin
+            sw[4:3] = n[1:0]; #1;
+            check(top.digits == {cam.pix565(2, 80 * n + 20, 120), cam.pix565(2, 80 * n + 60, 120)},
+                  "SW[2] shows raw bytes of two bars");
+        end
+
+        // SW[1] -> FPGA bars: compare one whole VGA line. The HS falling edge is
+        // pixel 656, so pixel 0 of the next line comes 144 pixels later.
+        sw = 16'h0002;
+        repeat (2) @(negedge hs);
+        while (top.vga.vc > 470) @(negedge hs);
+        repeat (144 * 4 + 2) @(posedge clk);
+        bad = 0;
+        for (x = 0; x < 640; x = x + 1) begin
+            n = x / 80; bn = n[2:0];
+            if ((x < 310 || x > 330) &&
+                {vr, vg, vb} !== {{4{!bn[1]}}, {4{!bn[2]}}, {4{!bn[0]}}}) bad = bad + 1;
+            repeat (4) @(posedge clk);
+        end
+        check(bad == 0, "SW[1] shows 8 FPGA bars on VGA");
+        sw = 16'h0000;
+
         // SW[0] -> colour bars, init runs again
         sw[0] = 1;
         repeat (20) @(posedge clk);
         check(!led[0], "init restarted by SW[0]");
         wait_init;
-        check(sccb.regs[8'h70] == 8'hBA, "colour-bar bit written");
+        check(sccb.regs[8'h70] == 8'h3A && sccb.regs[8'h71] == 8'hB5, "colour-bar pattern selected");
         check(sccb.errors == 0, "no SCCB protocol errors");
 
         if (fails == 0) $display("PASS: top_camera init, capture, statistics, display, SW[0] re-init");

@@ -11,6 +11,7 @@ module tb_live;
     logic [63:0] expected [0:N-1], ram [0:N-1];
     wire [3:0] fault;
     wire [15:0] pos, plane, retries;
+    wire [1:0] number;
     wire [21:0] display_count;
     bit small_dots;
     wire [21:0] count, addr;
@@ -30,11 +31,11 @@ module tb_live;
         if (scene_valid && (moving || pos!=36)) $fatal(1,"motor moved after scan");
     end
     scan_core #(.CLK_HZ(230400*DIV), .SPR(72), .LIVE(1), .MAX_POS(36), .PLANES(10),
-                .MIN_MM(200), .REVS(REVS), .REQUIRE_SPAWN(0), .SETTLE(500), .GUARD(100),
+                .ROLL(ROLL), .RADIAL(RADIAL), .LATERAL(LATERAL), .LEAN(LEAN), .CONE(CONE), .MIN_MM(200), .REVS(REVS), .REQUIRE_SPAWN(0), .SETTLE(500), .GUARD(100),
                 .TABLE_FILE("poses.mem")) scan (
-        .clk, .rst, .start, .rx, .flip_vertical(1'b0), .clockwise(1'b1),
+        .clk, .rst, .start, .rx, .flip_vertical(1'b0), .clockwise(1'b1), .redo(1'b0), .rewind(1'b0), .away(),
         .coil(), .plane, .pos, .retries, .moving, .active, .scene_valid,
-        .fault, .count, .display_count, .req, .we, .addr, .wdata, .ack,
+        .fault, .count, .display_count, .number, .no_room(), .align_bad(), .pose_bad(), .ceiling_a(), .ceiling_b(), .req, .we, .addr, .wdata, .ack,
         .mem_error(1'b0), .rdata, .grid_addr(14'd0), .occupied(),
         .frame_start, .ready, .valid, .last, .data);
     // PC recording: the check script rebuilds the same points from these bytes.
@@ -43,14 +44,14 @@ module tb_live;
     integer log;
     bit scene_logged=0;
     usb_tap #(.CLK_HZ(230400*DIV)) tap (.clk, .rst, .rx, .clockwise(1'b1), .active,
-        .scene_valid, .fault, .plane(plane[13:0]), .tx(usb));
+        .scene_valid, .fault, .plane({number[0],number[1],plane[11:0]}), .tx(usb));
     uart_rx #(.CLK_HZ(230400*DIV)) pc (.clk, .rst, .rx(usb), .data(usb_byte),
         .valid(usb_valid), .frame_err());
     always @(posedge clk) if (usb_valid && !scene_logged) $fdisplay(log,"%02h",usb_byte);
     look_keys keys (.clk, .rst(!scene_valid || rst), .ps2_clk, .ps2_data, .displayed_yaw, .yaw, .pitch);
     scene_vga #(.LIVE(1)) video (
         .clk, .pixel_clk, .rst, .scene_valid, .grayscale(1'b0), .small_dots, .pitch, .yaw, .displayed_yaw,
-        .frame_start, .ready, .valid, .last, .data, .rendered,
+        .frame_start, .ready, .valid, .last, .data, .rendered, .current(),
         .red(), .green(), .blue(), .hs(), .vs());
     task automatic packet(input integer index);
         logic [9:0] bits;

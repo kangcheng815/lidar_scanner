@@ -1,0 +1,29 @@
+heights.bin scan 0: 401 stations, 0 retries, SW2=1
+heights.bin scan 1: 401 stations, 0 retries, SW2=1
+walls: {'share': (0.996219281663516, 0.9991583908432924), 'median': 3.6915919488870084, 'p90': 9.527927789981907}
+PASS height difference (mm): off by +0.05, limit 5
+PASS roll of scan 0 (deg): off by -0.00, limit 0.1
+PASS roll of scan 1 (deg): off by -0.01, limit 0.1
+PASS dx (mm): off by -0.01, limit 8
+PASS dy (mm): off by +0.04, limit 8
+PASS turn (deg): off by -0.00, limit 0.2
+heights.bin scan 0: 401 stations, 0 retries, SW2=0
+heights.bin scan 1: 401 stations, 0 retries, SW2=0
+walls: {'share': (0.9969911504424779, 0.997968855788761), 'median': 3.6960817781567186, 'p90': 9.357765061961302}
+PASS height difference (mm): off by +0.05, limit 5
+PASS roll of scan 0 (deg): off by -0.00, limit 0.1
+PASS roll of scan 1 (deg): off by -0.01, limit 0.1
+PASS dx (mm): off by -0.09, limit 8
+PASS dy (mm): off by +0.21, limit 8
+PASS turn (deg): off by +0.01, limit 0.2
+heights.bin scan 1: 401 stations, 0 retries, SW2=0
+PASS height with rejected walls (mm): off by -0.05, limit 5
+PASS rejected: ['correction beyond 200 mm / 6 deg']
+PASS incomplete: last station is 149, expected 400 or 800: incomplete recording
+PASS empty stations: 401 of 401 stations hold less than 1 LiDAR turn(s); check --revs
+PASS room1 roll (deg): off by -0.03, limit 0.15
+room1 overlap error 254 -> 29 mm
+PASS room1 turn 1 against turn 2, height (mm): off by -0.08, limit 3
+PASS room1 turn 1 against turn 2, shift (mm): off by +1.09, limit 5
+PASS room1 turn 1 against turn 2, turn (deg): off by -0.00, limit 0.1
+PASS heights

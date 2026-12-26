@@ -14,6 +14,10 @@ module tb_scan;
     wire [15:0] plane, pos, retries;
     wire [21:0] display_count;
     wire moving, active, scene_valid, valid, last, occupied;
+    wire no_room, align_bad, pose_bad;       // live only, must stay 0 here
+    wire [1:0] number;
+    wire redo=0, rewind=0;
+    wire [15:0] ceiling_a, ceiling_b;
     wire [21:0] count, addr;
     logic [13:0] grid_addr=0;
     wire [63:0] data, wdata, rdata;
@@ -33,6 +37,7 @@ module tb_scan;
     logic grid [0:16383];
     logic [51:0] schedule [0:PLANES-1];
 
+    wire away;
     scan_core #(.CLK_HZ(230400*DIV), .SPR(SPR), .PLANES(PLANES),
                 .SETTLE(500), .GUARD(100), .LIMIT(K),
                 .TABLE_FILE("test_scan.mem")) dut (.*);
@@ -76,6 +81,7 @@ module tb_scan;
         end
         if (rvalid && rready) rvalid <= 0;
         if (!rst && fault) $fatal(1,"fault %d plane=%d count=%d",fault,plane,count);
+        if (!rst && (number!=0 || no_room || align_bad || pose_bad || ceiling_a!=0 || ceiling_b!=0)) $fatal(1,"live status outside live mode");
     end
 
 `ifdef MOCK_REPLAY
@@ -90,7 +96,7 @@ module tb_scan;
     scene_vga video (
         .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
         .clk, .rst, .pixel_clk, .scene_valid, .frame_start, .grayscale(1'b0), .small_dots(1'b0), .valid, .ready,
-        .last, .data, .rendered, .red, .green, .blue, .hs, .vs);
+        .last, .data, .rendered, .current(), .red, .green, .blue, .hs, .vs);
     integer transfers=0;
     always @(posedge clk) if (valid && ready) begin
         if (data !== display_pts[transfers] || last !== (transfers == K-1))

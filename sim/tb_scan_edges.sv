@@ -36,7 +36,7 @@ module tb_scan_edges;
                                 {16'd2000,16'd0,16'd500,addr[15:0]};
     logic [63:0] stored;
     always @(posedge clk) if (req && we) stored <= wdata;
-    scene_prepare scene (.clk, .rst, .start, .count, .req, .we, .addr, .wdata,
+    scene_prepare scene (.clk, .rst, .start, .withdraw(1'b0), .count, .req, .we, .addr, .wdata,
         .ack(req), .rdata(addr>=4000000 ? stored : rdata),
         .grid_addr(14'd0), .occupied, .scene_valid, .rejected, .display_count,
         .frame_start, .ready(1'b1), .valid, .last, .data);

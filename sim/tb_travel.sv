@@ -21,7 +21,7 @@ module tb_travel;
     wire bad = active && plane==155 && retries==0;
     scan_ctrl #(.CLK_HZ(1000), .PLANES(PLANES), .SETTLE(1), .GUARD(1),
                 .TABLE_FILE(TABLE)) ctrl (
-        .clk, .rst, .start, .pos, .moving, .packet_end(1'b1), .bad,
+        .clk, .rst, .start, .restart(1'b0), .pos, .moving, .packet_end(1'b1), .bad,
         .complete(active), .drained(1'b1), .fatal(1'b0), .count,
         .go, .zero, .target, .plane, .active, .rollback, .prepare,
         .failed, .checkpoint, .retries, .sa(), .ca());
@@ -30,7 +30,7 @@ module tb_travel;
     stepper_ctrl #(.CLK_HZ(1000), .SPR(4096), .MAX_POS(2275), .FORWARD_ONLY(1)) motor (
         .clk, .rst, .en(1'b1), .speed(2'd2), .zero, .go(go || issue),
         .target(manual ? destination : target), .jog_fwd(1'b0), .jog_rev(1'b0),
-        .rev(1'b0), .coil(), .moving, .pos);
+        .rev(1'b0), .rewind(1'b0), .away(), .coil(), .moving, .pos);
     always @(posedge clk) if (!rst) begin
         if (failed || pos>2275) $fatal(1,"travel limit or controller fault");
         if (pos!=prev_pos) begin

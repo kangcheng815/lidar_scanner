@@ -1,4 +1,5 @@
-// One manual zero per reset. No new motion until all samples have retired.
+// One manual zero per run. No new motion until all samples have retired.
+// After a complete run, restart takes the present position as zero and runs again.
 `timescale 1ns/1ps
 module scan_ctrl #(
     parameter integer PLANES=120, CLK_HZ=81250000,
@@ -6,7 +7,7 @@ module scan_ctrl #(
     parameter integer RETRIES=2, TIMEOUT=CLK_HZ,
     parameter TABLE_FILE="scan.mem"
 ) (
-    input logic clk, rst, start, moving,
+    input logic clk, rst, start, restart, moving,
     input logic [15:0] pos,
     input logic packet_end, bad, complete, drained, fatal,
     input logic [21:0] count,
@@ -91,7 +92,12 @@ module scan_ctrl #(
                     state <= ISSUE;
                 end
                 FINISH: state <= STOP;
-                STOP: state <= STOP;
+                STOP: if (restart) begin
+                    plane <= 0;
+                    attempts <= 0;
+                    retries <= 0;
+                    state <= REF;
+                end
                 default: state <= ERROR;
             endcase
         end

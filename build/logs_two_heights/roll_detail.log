@@ -1,0 +1,47 @@
+old0 background pixels 315
+old5 background pixels 472
+fine0 background pixels 0
+fine5 background pixels 0
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/ram_qvga.v" into library work
+INFO: [VRFC 10-311] analyzing module ram_qvga
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/game_render.v" into library work
+INFO: [VRFC 10-311] analyzing module game_render
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/mock/scene_vga.sv" into library work
+INFO: [VRFC 10-311] analyzing module scene_vga
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_detail.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_detail
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_detail -s detail 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.ram_qvga
+Compiling module work.game_render(CEIL_BG=12'b01000110...
+Compiling module work.scene_vga(LIVE=1'b1)
+Compiling module work.tb_detail
+Built simulation snapshot detail
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:21 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/detail/xsim_script.tcl
+# xsim {detail} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS detail:      267467 points, 76800 pixels,     6825015 UI cycles
+$finish called at time : 68250146250 ps : File "C:/Users/lovet/lidar_scanner/sim/tb_detail.sv" Line 43
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:27 . Memory (MB): peak = 195.047 ; gain = 0.000
+exit
+INFO: xsimkernel Simulation Memory Usage: 34620 KB (Peak: 34620 KB), Simulation CPU Usage: 26890 ms
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:49 2026...

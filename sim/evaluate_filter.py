@@ -4,9 +4,10 @@ from collections import defaultdict
 
 import numpy as np
 
-from check_live import ROOT, one_way, parse_stream, project, render, rgb444_to_rgb8, shaded_cloud, write_png
+from check_live import ROOT, one_way, parse_stream, render, rgb444_to_rgb8, shaded_cloud, write_png
 from preview_live import cast_detail, q14
 from range_model import process_plane
+from scene_model import project
 
 
 def draw(name, cloud):

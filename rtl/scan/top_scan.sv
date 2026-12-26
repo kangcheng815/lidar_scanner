@@ -6,7 +6,9 @@
 `endif
 module top_scan (
 `ifdef LIVE_BOARD
-    input wire PS2_CLK, PS2_DATA,
+    input wire PS2_CLK, PS2_DATA, BTND,
+    output wire [7:0] AN,
+    output wire CA, CB, CC, CD, CE, CF, CG, DP,
 `endif
 `ifdef SCAN_VIDEO
     output wire [3:0] VGA_R, VGA_G, VGA_B,
@@ -50,7 +52,9 @@ module top_scan (
     wire [63:0] data, wdata, rdata;
     wire [3:0] fault;
     wire moving, active, scene_valid, valid, ready, last;
-    wire occupied;
+    wire occupied, no_room, align_bad, pose_bad;
+    wire [1:0] number;
+    wire [15:0] ceiling_a, ceiling_b;
     (* ASYNC_REG="TRUE" *) reg [13:0] sw_meta, grid_addr;
     always @(posedge clk) begin
         sw_meta <= SW;
@@ -63,48 +67,86 @@ module top_scan (
     lidar_monitor sensor (.clk, .rst, .rx(JD1), .live);
 `endif
 `ifdef LIVE_BOARD
-    // Ignore a held start button across reset. Require valid JD1 traffic.
-    logic released;
-    always_ff @(posedge clk)
-        if (rst) released <= 0;
-        else released <= !button[1];
-    wire trigger = released && button[1] && live;
+    // SW1 raised: turntable and cables are back at the start mark, so BTNC may
+    // start one scan. Scans stay in memory until reset. With SW3 up, the next one
+    // replaces the latest instead of being added.
+    wire trigger, clockwise;
+    wire redo = grid_addr[3];
+    // BTND held for a second: turntable back to the start of the latest scan.
+    (* ASYNC_REG="TRUE" *) reg [1:0] back_button;
+    always @(posedge clk) back_button <= {back_button[0],BTND};
+    wire rewind, interrupted, away, showing;
+    wire [6:0] remaining;
+    rewind_gate back (.clk, .rst, .button(back_button[1]), .stop(button[1]), .live, .start(trigger),
+                      .scene_valid, .failed(fault != 0), .active, .away, .pos, .rewind, .interrupted,
+                      .showing, .remaining);
+    start_gate gate (.clk, .rst, .button(button[1]), .live, .rewound(grid_addr[1]),
+                     .scene_valid, .blocked(scene_valid && !redo && (ceiling_a == 0 || no_room)),
+                     .rewinding(rewind || interrupted), .direction(grid_addr[2]),
+                     .trigger, .clockwise);
     wire flip_vertical = 1'b0;
-    wire clockwise = grid_addr[2];
 `ifdef FINE_SCAN
     // 0.25 degree stations, three LiDAR turns each. A longer capture is likelier
     // to meet a bad packet, so allow more attempts.
     scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(801), .TABLE_FILE("live_fine.mem"),
+                .MAX_SCANS(2),            // 1.6 million points each
                 .REVS(3), .RETRIES(5),
 `else
     scan_core #(.LIVE(1), .MAX_POS(2275), .PLANES(401), .TABLE_FILE("live.mem"),
 `endif
-                // Laser plane sits about 15 mm in front of the motor axis (+LATERAL is backward).
-                .LATERAL(-15),
+                // Where the laser runs, measured with tools/align_scans.py from four
+                // recordings of 2026-12-24 (its "bracket:" line gives these values).
+                // Measure again after changing the bracket. The board model in
+                // tools/board_model.py reads them from here.
+                .ROLL(60),       // sensor rolled in its bracket, 0.01 degrees
+                .RADIAL(-3),     // mm off the motor axis along the scan plane
+                .LATERAL(2),     // mm behind the motor axis, towards the LiDAR body
+                .LEAN(-1830),    // plane leans -1.60 degrees, 65536*tan
+                .CONE(-1115),    // beam -0.975 degrees off square, 65536*tan. LiDAR itself
                 .MIN_MM(200), .REQUIRE_SPAWN(0)) core (
 `else
     wire trigger = button[1];
-    wire flip_vertical = 0, clockwise = 0;
+    wire flip_vertical = 0, clockwise = 0, redo = 0, rewind = 0;
+    wire away;
     scan_core core (
 `endif
         .clk, .rst, .start(trigger), .rx(scan_rx), .coil(JC), .plane, .pos,
-        .flip_vertical, .clockwise,
+        .flip_vertical, .clockwise, .redo, .rewind, .away,
         .retries, .moving, .active, .scene_valid, .fault, .count, .display_count,
+        .number, .no_room, .align_bad, .pose_bad, .ceiling_a, .ceiling_b,
         .req, .we, .addr, .wdata, .ack, .mem_error, .rdata,
         .grid_addr, .occupied, .frame_start,
         .ready, .valid, .last, .data);
 `ifdef LIVE_BOARD
     assign scan_rx = JD1;
     // The PC gets every LiDAR byte plus a marker whenever a capture starts or ends.
-    usb_tap tap (.clk, .rst, .rx(JD1), .clockwise, .active, .scene_valid, .fault,
-                 .plane(plane[13:0]), .tx(USB_TX));
-    // Two-degree bins, ending at 100 (200 degrees).
+    // Code 5: no usable ceiling, 6: walls do not fit the earlier scans. The room is
+    // still shown, without the scan in question.
+    wire [3:0] problem = fault != 0 ? fault : align_bad ? 4'd5 : pose_bad ? 4'd6 : 4'd0;
+    usb_tap tap (.clk, .rst, .rx(JD1), .clockwise, .active, .scene_valid, .fault(problem),
+                 .plane({number[0],number[1],plane[11:0]}), .tx(USB_TX));
+    // Sensor to ceiling in mm: first scan on the left, latest later one on the right.
+    logic [12:0] shown_a, shown_b;
+    logic [15:0] digits_a, digits_b;
+    wire [19:0] bcd_a, bcd_b;
+    bin2bcd16 to_bcd_a (.bin({3'd0,shown_a}), .bcd(bcd_a));
+    bin2bcd16 to_bcd_b (.bin({3'd0,shown_b}), .bcd(bcd_b));
+    always_ff @(posedge clk) begin
+        shown_a <= ceiling_a[12:0];
+        shown_b <= ceiling_b[12:0];
+        digits_a <= shown_a == 0 ? 16'hffff : bcd_a[15:0];
+        digits_b <= shown_b == 0 ? 16'hffff : bcd_b[15:0];
+    end
+    seg7_driver display (.clk, .digits({digits_a,digits_b}), .dp_mask(8'd0), .an(AN),
+                         .seg({CG,CF,CE,CD,CC,CB,CA}), .dp(DP));
+    // Two-degree bins, ending at 100 (200 degrees). Counts down while rewinding.
 `ifdef FINE_SCAN
     wire [6:0] progress = plane[9:3];
 `else
     wire [6:0] progress = plane[8:2];
 `endif
-    assign LED = {rendered, calibrated, active, moving, fault, live, progress};
+    wire current;
+    assign LED = {current, calibrated, active, moving, problem, live, showing ? remaining : progress};
     wire [5:0] yaw, pitch, displayed_yaw;
     look_keys keys (.clk, .rst(rst || !scene_valid), .ps2_clk(PS2_CLK),
                     .ps2_data(PS2_DATA), .displayed_yaw, .yaw, .pitch);
@@ -112,14 +154,14 @@ module top_scan (
         .clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(1'b0), .small_dots(grid_addr[0]),
         .yaw, .pitch, .displayed_yaw,
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
-        .hs(VGA_HS), .vs(VGA_VS), .rendered);
+        .hs(VGA_HS), .vs(VGA_VS), .rendered, .current);
 `elsif MOCK_BOARD
     mock_lidar replay (.clk, .rst, .start(button[1]), .active,
         .stop(scene_valid || fault != 0), .plane, .tx(scan_rx));
     scene_vga video (.clk, .pixel_clk, .rst, .scene_valid, .frame_start, .grayscale(grid_addr[0]), .small_dots(1'b0),
         .yaw(6'd0), .pitch(6'd0), .displayed_yaw(),
         .ready, .valid, .last, .data, .red(VGA_R), .green(VGA_G), .blue(VGA_B),
-        .hs(VGA_HS), .vs(VGA_VS), .rendered);
+        .hs(VGA_HS), .vs(VGA_VS), .rendered, .current());
     assign LED = {rendered, calibrated, active, moving, fault, live, plane[6:0]};
     assign USB_TX = scan_rx;
 `else

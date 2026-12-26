@@ -16,7 +16,7 @@ module tb_detail;
         .clk, .pixel_clk, .rst, .scene_valid(!rst), .grayscale(1'b0), .small_dots(1'b0),
         .yaw(6'd0), .pitch(6'd61), .displayed_yaw(),
         .frame_start, .ready, .valid, .last(i==N-1), .data(points[i]),
-        .rendered, .red(), .green(), .blue(), .hs(), .vs());
+        .rendered, .current(), .red(), .green(), .blue(), .hs(), .vs());
     always @(posedge clk) begin
         cycles <= cycles + 1;
         if (frame_start) begin

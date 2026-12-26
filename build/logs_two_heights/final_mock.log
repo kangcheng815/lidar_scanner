@@ -1,0 +1,96 @@
+Reference: 86280 points, 182 occupied cells, 32768 displayed
+7320 packets, 889 distinct records
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/ram_qvga.v" into library work
+INFO: [VRFC 10-311] analyzing module ram_qvga
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/game_render.v" into library work
+INFO: [VRFC 10-311] analyzing module game_render
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/uart_rx.v" into library work
+INFO: [VRFC 10-311] analyzing module uart_rx
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/ld14p_parser.v" into library work
+INFO: [VRFC 10-311] analyzing module ld14p_parser
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/stepper_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stepper_ctrl
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/height_align.sv" into library work
+INFO: [VRFC 10-311] analyzing module height_align
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/live_mount.sv" into library work
+INFO: [VRFC 10-311] analyzing module live_mount
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/look_keys.sv" into library work
+INFO: [VRFC 10-311] analyzing module look_keys
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/point_axi.sv" into library work
+INFO: [VRFC 10-311] analyzing module point_axi
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/point_tx.sv" into library work
+INFO: [VRFC 10-311] analyzing module point_tx
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/polar_xyz.sv" into library work
+INFO: [VRFC 10-311] analyzing module polar_xyz
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/range_filter.sv" into library work
+INFO: [VRFC 10-311] analyzing module range_filter
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/sample_fifo.sv" into library work
+INFO: [VRFC 10-311] analyzing module sample_fifo
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scan_core.sv" into library work
+INFO: [VRFC 10-311] analyzing module scan_core
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scan_ctrl.sv" into library work
+INFO: [VRFC 10-311] analyzing module scan_ctrl
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scene_prepare.sv" into library work
+INFO: [VRFC 10-311] analyzing module scene_prepare
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/start_gate.sv" into library work
+INFO: [VRFC 10-311] analyzing module start_gate
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/sweep_capture.sv" into library work
+INFO: [VRFC 10-311] analyzing module sweep_capture
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/usb_tap.sv" into library work
+INFO: [VRFC 10-311] analyzing module usb_tap
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/mock/lidar_monitor.sv" into library work
+INFO: [VRFC 10-311] analyzing module lidar_monitor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/mock/mock_lidar.sv" into library work
+INFO: [VRFC 10-311] analyzing module mock_lidar
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/mock/scene_vga.sv" into library work
+INFO: [VRFC 10-311] analyzing module scene_vga
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_scan.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_scan
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_scan -s mock 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.uart_rx(CLK_HZ=1843200)
+Compiling module work.ld14p_parser
+Compiling module work.stepper_ctrl(CLK_HZ=1843200,FORW...
+Compiling module work.scan_ctrl(CLK_HZ=1843200,SETTLE=...
+Compiling module work.sweep_capture
+Compiling module work.sample_fifo
+Compiling module work.polar_xyz(COVER_RIGHT=1'b1,STORE...
+Compiling module work.scene_prepare(REQUIRE_SPAWN=1'b1...
+Compiling module work.scan_core(CLK_HZ=1843200,SETTLE=...
+Compiling module work.point_axi
+Compiling module work.mock_lidar(DIV=8)
+Compiling module work.lidar_monitor(CLK_HZ=1843200)
+Compiling module work.ram_qvga
+Compiling module work.game_render(STREAM=1,ANGULAR_SPL...
+Compiling module work.scene_vga_default
+Compiling module work.tb_scan
+Built simulation snapshot mock
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 18:52:29 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/mock/xsim_script.tcl
+# xsim {mock} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS mock:       86280 points,       32768 rendered, 640x480 VGA timing
+$finish called at time : 505050114750 ps : File "C:/Users/lovet/lidar_scanner/sim/tb_scan.sv" Line 205
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:04:28 . Memory (MB): peak = 195.281 ; gain = 0.000
+exit
+INFO: xsimkernel Simulation Memory Usage: 35000 KB (Peak: 35000 KB), Simulation CPU Usage: 265077 ms
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 18:56:59 2026...
+PASS VGA: 307200 pixels, see mock_vga.png

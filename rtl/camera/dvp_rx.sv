@@ -25,6 +25,7 @@ module dvp_rx #(
     output logic        we,
     output logic [16:0] waddr,
     output logic [11:0] wdata,
+    output logic [15:0] raw,            // the same pixel's two bytes, {first, second}
     // status, updated at frame_end and stable until the next one
     output logic        frame_end,      // one-PCLK pulse
     output logic        frame_ok,
@@ -82,6 +83,7 @@ module dvp_rx #(
                 else begin
                     if (x < W && lcnt < H) begin
                         we    <= 1'b1;
+                        raw   <= {hi, d_r};
                         waddr <= base + x;
                         wdata <= {hi[7:4], hi[2:0], d_r[7], d_r[4:1]};
                     end else

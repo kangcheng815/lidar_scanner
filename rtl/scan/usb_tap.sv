@@ -3,6 +3,7 @@
 // split into stations (tools/scan_log.py):
 //   A5, {1,clockwise,active,scene_valid,fault}, {1,plane[13:7]}, {1,plane[6:0]},
 //   {1, XOR of the three 7-bit fields}
+// plane[11:0] is the turntable station, {plane[12],plane[13]} the scan number, 0 to 3.
 // No marker byte equals the 0x54 packet header, so LD14P parsers skip markers.
 // The scan itself listens to the LiDAR directly and never depends on this path.
 `timescale 1ns/1ps

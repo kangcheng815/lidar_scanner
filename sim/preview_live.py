@@ -4,8 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
-from check_live import ROOT, one_way, project, render, rgb444_to_rgb8, shaded_cloud, write_png
-from scene_model import cast
+from check_live import ROOT, one_way, render, rgb444_to_rgb8, shaded_cloud, write_png
+from scene_model import cast, project
 
 
 def cast_detail(theta, axis):

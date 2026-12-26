@@ -7,6 +7,10 @@
 //   CPU_RESETN  reset everything, including the camera (RESET pin)
 //   BTNC        run the SCCB init sequence again
 //   SW[0]       colour-bar test pattern (re-runs init when changed)
+//   SW[1]       VGA shows colour bars made in the FPGA (camera not used): checks
+//               the VGA cable and monitor
+//   SW[2]       7-seg shows the raw bytes of two pixels, {first, second} byte each,
+//               taken at the centre of bars 2n and 2n+1 on line 120; n = SW[4:3]
 //   SW[15:14]   what the right three 7-seg digits show:
 //                 00 good frames   01 bad frames
 //                 10 bytes in the last line (expect 280 hex = 640)
@@ -80,13 +84,20 @@ module top_camera #(
     logic        we, frame_end, frame_ok;
     logic [16:0] waddr;
     logic [11:0] wdata;
+    logic [15:0] raw;
     logic [10:0] line_bytes;
     logic [9:0]  lines;
     dvp_rx rx (
         .pclk(CAM_PCLK), .rst(prst), .vsync(CAM_VSYNC), .href(CAM_HREF), .d(CAM_D),
-        .we(we), .waddr(waddr), .wdata(wdata),
+        .we(we), .waddr(waddr), .wdata(wdata), .raw(raw),
         .frame_end(frame_end), .frame_ok(frame_ok),
         .line_bytes(line_bytes), .lines(lines));
+
+    // raw pixels at the centre of each of the 8 bars, line 120
+    logic [15:0] bar_raw [0:7];
+    always_ff @(posedge CAM_PCLK)
+        for (int n = 0; n < 8; n++)
+            if (we && waddr == 17'(120 * 320 + 20 + 40 * n)) bar_raw[n] <= raw;
 
     // frame_end -> toggle; the status words are stable for a whole frame
     logic ftog = 1'b0;
@@ -96,6 +107,7 @@ module top_camera #(
     logic [2:0]  ftog_s;
     logic [11:0] n_good, n_bad, st_bytes, st_lines;
     logic        st_ok;
+    logic [15:0] st_raw [0:7];
     always_ff @(posedge clk) begin
         ftog_s <= {ftog_s[1:0], ftog};
         if (rst) begin
@@ -103,6 +115,7 @@ module top_camera #(
             st_bytes <= 0; st_lines <= 0;
         end else if (ftog_s[2] != ftog_s[1]) begin
             st_ok    <= frame_ok;
+            for (int n = 0; n < 8; n++) st_raw[n] <= bar_raw[n];
             st_bytes <= {1'b0, line_bytes};
             st_lines <= {2'b0, lines};
             if (frame_ok) n_good <= n_good + 1'b1;
@@ -118,9 +131,27 @@ module top_camera #(
         .wclk(CAM_PCLK), .we(we), .waddr(waddr), .wdata(wdata),
         .rclk(clk), .raddr(fb_raddr), .rdata(fb_q));
 
+    // SW[1]: bars made here. x follows the read address, which steps by one per
+    // pixel and jumps back at the end of each line.
+    logic [16:0] raddr_d;
+    logic [8:0]  bar_x;
+    logic [2:0]  bar_n;
+    logic [1:0]  vbar_s;
+    always_ff @(posedge clk) begin
+        vbar_s  <= {vbar_s[0], SW[1]};
+        raddr_d <= fb_raddr;
+        if (fb_raddr < raddr_d)      bar_x <= 9'd0;
+        else if (fb_raddr > raddr_d) bar_x <= bar_x + 1'b1;
+        bar_n <= 3'd0;
+        for (int n = 1; n < 8; n++) if (bar_x >= 9'(40 * n)) bar_n <= 3'(n);
+    end
+    // white, yellow, cyan, green, magenta, red, blue, black
+    wire [11:0] vbar_rgb = {{4{!bar_n[1]}}, {4{!bar_n[2]}}, {4{!bar_n[0]}}};
+    wire [11:0] vga_q    = vbar_s[1] ? vbar_rgb : fb_q;
+
     // phase 1 with no shots and no time left draws only the crosshair
     vga_game vga (
-        .clk(clk), .rst(rst), .fb_addr(fb_raddr), .fb_q(fb_q),
+        .clk(clk), .rst(rst), .fb_addr(fb_raddr), .fb_q(vga_q),
         .phase(2'd1), .paint(12'h000), .shots(2'd0), .secs(8'd0),
         .frame_tick(frame_tick), .center_rgb(center_rgb),
         .vga_r(VGA_R), .vga_g(VGA_G), .vga_b(VGA_B),
@@ -136,7 +167,8 @@ module top_camera #(
         2'd2:    shown = st_bytes;
         default: shown = st_lines;
         endcase
-    wire [31:0] digits = {pid, ver, status, shown};
+    wire [31:0] digits = SW[2] ? {st_raw[{SW[4:3], 1'b0}], st_raw[{SW[4:3], 1'b1}]}
+                               : {pid, ver, status, shown};
 
     logic [16:0] scan;
     always_ff @(posedge clk) scan <= scan + 1'b1;
@@ -156,7 +188,8 @@ module top_camera #(
         endcase
     assign {CG, CF, CE, CD, CC, CB, CA} = seg;
     assign AN = ~(8'b1 << sel);
-    assign DP = !(sel == 3'd6 || sel == 3'd4 || sel == 3'd3);  // PID. VER. status. count
+    // PID. VER. status. count, or raw. raw
+    assign DP = SW[2] ? sel != 3'd4 : !(sel == 3'd6 || sel == 3'd4 || sel == 3'd3);
 
     assign LED = {center_rgb[11:8], center_rgb[7:4], center_rgb[3:1],
                   n_good[4], st_ok, init_nack, id_ok, init_done};

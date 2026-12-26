@@ -8,6 +8,7 @@ module scene_prepare #(
     parameter bit DIRECT = 0     // show every raw point in place: no LIMIT, no copy
 ) (
     input logic clk, rst, start,
+    input logic withdraw,        // hold: unpublish between frames, then wait for start
     input logic [21:0] count,
     output logic req, we,
     output logic [21:0] addr,
@@ -114,6 +115,9 @@ module scene_prepare #(
             READY: if (frame_start) begin
                 cursor <= 0;
                 state <= READ_POINT;
+            end else if (withdraw) begin
+                scene_valid <= 0;
+                state <= IDLE;
             end
             READ_POINT: if (ack) begin
                 data <= rdata;

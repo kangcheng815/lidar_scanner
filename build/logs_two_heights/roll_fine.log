@@ -1,0 +1,396 @@
+Reference points: 18080
+Height cases: 14 aligned, 6 refused
+first: 7200 points, 99% within 6.0 mm of the room
+second: 7200 points, 99% within 6.0 mm of the room
+Ceiling 1500 and 1200 mm, second scan moves by 300 mm
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/ram_qvga.v" into library work
+INFO: [VRFC 10-311] analyzing module ram_qvga
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/game_render.v" into library work
+INFO: [VRFC 10-311] analyzing module game_render
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/uart_rx.v" into library work
+INFO: [VRFC 10-311] analyzing module uart_rx
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/ld14p_parser.v" into library work
+INFO: [VRFC 10-311] analyzing module ld14p_parser
+INFO: [VRFC 10-2263] Analyzing Verilog file "C:/Users/lovet/lidar_scanner/rtl/stepper_ctrl.v" into library work
+INFO: [VRFC 10-311] analyzing module stepper_ctrl
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/height_align.sv" into library work
+INFO: [VRFC 10-311] analyzing module height_align
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/live_mount.sv" into library work
+INFO: [VRFC 10-311] analyzing module live_mount
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/look_keys.sv" into library work
+INFO: [VRFC 10-311] analyzing module look_keys
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/point_axi.sv" into library work
+INFO: [VRFC 10-311] analyzing module point_axi
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/point_tx.sv" into library work
+INFO: [VRFC 10-311] analyzing module point_tx
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/polar_xyz.sv" into library work
+INFO: [VRFC 10-311] analyzing module polar_xyz
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/range_filter.sv" into library work
+INFO: [VRFC 10-311] analyzing module range_filter
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/sample_fifo.sv" into library work
+INFO: [VRFC 10-311] analyzing module sample_fifo
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scan_core.sv" into library work
+INFO: [VRFC 10-311] analyzing module scan_core
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scan_ctrl.sv" into library work
+INFO: [VRFC 10-311] analyzing module scan_ctrl
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/scene_prepare.sv" into library work
+INFO: [VRFC 10-311] analyzing module scene_prepare
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/start_gate.sv" into library work
+INFO: [VRFC 10-311] analyzing module start_gate
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/sweep_capture.sv" into library work
+INFO: [VRFC 10-311] analyzing module sweep_capture
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/scan/usb_tap.sv" into library work
+INFO: [VRFC 10-311] analyzing module usb_tap
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/rtl/mock/scene_vga.sv" into library work
+INFO: [VRFC 10-311] analyzing module scene_vga
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_live.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_live
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_travel.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_travel
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_mount.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_mount
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_keys.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_keys
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_density.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_density
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_filter.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_filter
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_height.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_height
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_align.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_align
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "C:/Users/lovet/lidar_scanner/sim/tb_gate.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_gate
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_gate -s tb_gate 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.start_gate(HOLD=10)
+Compiling module work.tb_gate
+Built simulation snapshot tb_gate
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:16 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_gate/xsim_script.tcl
+# xsim {tb_gate} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS gate: every start needs a fresh SW1 confirmation
+$finish called at time : 6550 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_gate.sv" Line 86
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:17 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_filter -s tb_filter 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.range_filter
+Compiling module work.tb_filter
+Built simulation snapshot tb_filter
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:21 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_filter/xsim_script.tcl
+# xsim {tb_filter} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS filter: smoothing, spikes, gap, wrap, retry, singleton, backpressure
+$finish called at time : 74490 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_filter.sv" Line 93
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:23 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_keys -s tb_keys 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.look_keys(CLK_HZ=100000)
+Compiling module work.tb_keys
+Built simulation snapshot tb_keys
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:27 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_keys/xsim_script.tcl
+# xsim {tb_keys} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS keys: arrows, wrap, pitch limits, release, F, B, space, parity, timeout
+$finish called at time : 478480 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_keys.sv" Line 54
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:29 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_mount -s tb_mount 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.live_mount(ROLL=857)
+Compiling module work.live_mount(ROLL=-857)
+Compiling module work.live_mount(ROLL=9000)
+Compiling module work.live_mount(ROLL=-9000)
+Compiling module work.live_mount(ROLL=35999)
+Compiling module work.live_mount_default
+Compiling module work.polar_xyz
+Compiling module work.tb_mount
+Built simulation snapshot tb_mount
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:32 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_mount/xsim_script.tcl
+# xsim {tb_mount} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS mount: both motor directions, 72000 angles, all six directions, five mount rolls
+$finish called at time : 74745 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_mount.sv" Line 63
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:34 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_travel -s tb_travel 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.scan_ctrl(PLANES=801,CLK_HZ=1000...
+Compiling module work.stepper_ctrl(CLK_HZ=1000,FORWARD...
+Compiling module work.tb_travel
+Built simulation snapshot tb_travel
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:38 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_travel/xsim_script.tcl
+# xsim {tb_travel} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS travel: 801 captures, 2275 forward steps, retry, reverse and overflow rejected
+$finish called at time : 125910 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_travel.sv" Line 74
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:40 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_density -s tb_density 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.scene_prepare(LIMIT=131071,REQUI...
+Compiling module work.scene_prepare(REQUIRE_SPAWN=1'b0...
+Compiling module work.tb_density
+Built simulation snapshot tb_density
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:43 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_density/xsim_script.tcl
+# xsim {tb_density} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS density: 17-bit copy, selection, readback, and 1602801 points in place
+$finish called at time : 110422245 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_density.sv" Line 80
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:00:09 . Memory (MB): peak = 194.984 ; gain = 0.000
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:19:54 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_height -s tb_height 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.height_align(MIN_POINTS=40)
+Compiling module work.tb_height
+Built simulation snapshot tb_height
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:19:58 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_height/xsim_script.tcl
+# xsim {tb_height} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS height: 29 scans against the integer model
+$finish called at time : 3931610 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_height.sv" Line 56
+exit
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:20:00 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_live -s tb_live 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.uart_rx(CLK_HZ=1843200)
+Compiling module work.ld14p_parser
+Compiling module work.stepper_ctrl(CLK_HZ=1843200,SPR=...
+Compiling module work.scan_ctrl(PLANES=10,CLK_HZ=18432...
+Compiling module work.sweep_capture(REVS=3)
+Compiling module work.range_filter
+Compiling module work.live_mount_default
+Compiling module work.sample_fifo
+Compiling module work.polar_xyz(COVER_RIGHT=1'b1,STORE...
+Compiling module work.height_align
+Compiling module work.scene_prepare(REQUIRE_SPAWN=1'b0...
+Compiling module work.scan_core(CLK_HZ=1843200,SPR=72,...
+Compiling module work.usb_tap(CLK_HZ=1843200)
+Compiling module work.look_keys_default
+Compiling module work.ram_qvga
+Compiling module work.game_render(CEIL_BG=12'b01000110...
+Compiling module work.scene_vga(LIVE=1'b1)
+Compiling module work.tb_live
+Built simulation snapshot tb_live
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:20:05 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_live/xsim_script.tcl
+# xsim {tb_live} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS live: 18080 recorded returns, 3 turns per station, one way, five VGA views
+$finish called at time : 149748215 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_live.sv" Line 131
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:01:17 . Memory (MB): peak = 195.320 ; gain = 0.000
+exit
+INFO: xsimkernel Simulation Memory Usage: 32324 KB (Peak: 32324 KB), Simulation CPU Usage: 76311 ms
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:21:24 2026...
+Vivado Simulator v2024.2.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: D:/Xilinx/Vivado/2024.2/bin/unwrapped/win64.o/xelab.exe --nolog tb_align -s tb_align 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling module work.start_gate(HOLD=10)
+Compiling module work.uart_rx(CLK_HZ=1843200)
+Compiling module work.ld14p_parser
+Compiling module work.stepper_ctrl(CLK_HZ=1843200,SPR=...
+Compiling module work.scan_ctrl(PLANES=10,CLK_HZ=18432...
+Compiling module work.sweep_capture
+Compiling module work.range_filter
+Compiling module work.live_mount(ROLL=857)
+Compiling module work.sample_fifo
+Compiling module work.polar_xyz(COVER_RIGHT=1'b1,STORE...
+Compiling module work.height_align(MIN_POINTS=100)
+Compiling module work.scene_prepare(REQUIRE_SPAWN=1'b0...
+Compiling module work.scan_core(CLK_HZ=1843200,SPR=72,...
+Compiling module work.ram_qvga
+Compiling module work.game_render(CEIL_BG=12'b01000110...
+Compiling module work.scene_vga(LIVE=1'b1)
+Compiling module work.usb_tap(CLK_HZ=1843200)
+Compiling module work.tb_align
+Built simulation snapshot tb_align
+
+****** xsim v2024.2 (64-bit)
+  **** SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+  **** IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+  **** SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+  **** Start of session at: Thu Dec 24 19:21:29 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2024 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/tb_align/xsim_script.tcl
+# xsim {tb_align} -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+PASS align: 7200 + 7200 points, ceilings 1500 and 1200 mm, blind scan dropped, restart in mid-frame
+$finish called at time : 136298620 ns : File "C:/Users/lovet/lidar_scanner/sim/tb_align.sv" Line 213
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:01:07 . Memory (MB): peak = 195.734 ; gain = 0.000
+exit
+INFO: xsimkernel Simulation Memory Usage: 32864 KB (Peak: 32864 KB), Simulation CPU Usage: 66515 ms
+INFO: [Common 17-206] Exiting xsim at Thu Dec 24 19:22:38 2026...
+PASS recording: {'packets': 1708, 'crc_err': 0, 'markers': 22, 'retries': 0, 'clockwise': True, 'finished': True, 'fault': 0, 'scans': [0]}
+PASS front: 76800 pixels
+PASS turn: 76800 pixels
+PASS rear: 76800 pixels
+PASS down: 76800 pixels
+PASS small: 76800 pixels
+PASS align_first: 76800 pixels
+PASS align_both: 76800 pixels
+PASS markers: scan 0 once, scan 1 twice with one retry

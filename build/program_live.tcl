@@ -20,7 +20,10 @@ if {[llength $targets] == 1} {
         set_property PROGRAM.FILE $bit $device
         program_hw_devices $device
         puts "Loaded $bit"
-        puts "Loaded filtered keyboard room viewer, double-tabs-up one-way 200 degree JD1 scanner. Check cable clearance, LED14 and LED7 before pressing BTNC."
+        puts "Loaded filtered keyboard room viewer, double-tabs-up one-way 200 degree JD1 scanner. Every scan: turntable and cables at the start mark, SW1 down then up, check LED14 and LED7, press BTNC."
+        puts "Next scan, other place or height (up to [expr {$fine ? 2 : 4}] in all): do not reset or unplug the board. Hold BTND for 1 s to rewind (done when LED6-0 have counted down to all off; check the start mark), move the scanner, arrow roughly parallel to the first, SW1 down then up, press BTNC."
+        puts "SW3 up: the next scan replaces the latest one. SW3 down: it is added. LED11-8 = 0101: no ceiling found; 0110: walls do not fit, scan dropped."
+        puts "BTND: only while the motor has not slipped and nobody has turned the turntable. Press BTND or BTNC to stop. Never reset before rewinding."
     }
     close_hw_target
 } elseif {$load} {

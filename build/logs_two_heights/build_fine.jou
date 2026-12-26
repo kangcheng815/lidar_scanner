@@ -1,0 +1,24 @@
+#-----------------------------------------------------------
+# Vivado v2024.2 (64-bit)
+# SW Build 5239630 on Fri Nov 08 22:35:27 MST 2024
+# IP Build 5239520 on Sun Nov 10 16:12:51 MST 2024
+# SharedData Build 5239561 on Fri Nov 08 14:39:27 MST 2024
+# Start of session at: Thu Dec 24 18:20:35 2026
+# Process ID         : 18964
+# Current directory  : C:/Users/lovet/lidar_scanner
+# Command line       : vivado.exe -mode batch -log build/logs_two_heights/build_fine.log -journal build/logs_two_heights/build_fine.jou -source build/build_scan.tcl -tclargs bit fine
+# Log file           : C:/Users/lovet/lidar_scanner/build/logs_two_heights/build_fine.log
+# Journal file       : C:/Users/lovet/lidar_scanner\build/logs_two_heights/build_fine.jou
+# Running On         : sigamaliiin
+# Platform           : Windows Server 2016 or Windows 10
+# Operating System   : 26300
+# Processor Detail   : Intel(R) Core(TM) i7-14650HX
+# CPU Frequency      : 2419 MHz
+# CPU Physical cores : 16
+# CPU Logical cores  : 24
+# Host memory        : 34006 MB
+# Swap memory        : 13421 MB
+# Total Virtual      : 47428 MB
+# Available Virtual  : 24556 MB
+#-----------------------------------------------------------
+source build/build_scan.tcl

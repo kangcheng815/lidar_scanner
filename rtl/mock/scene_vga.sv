@@ -10,7 +10,8 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     input wire [63:0] data,
     output wire [3:0] red, green, blue,
     output logic hs, vs,
-    output logic rendered
+    output logic rendered,           // a frame is on display, possibly of the previous scene
+    output logic current             // the frame on display shows the present scene
 );
     typedef enum logic [2:0] {WAIT_SCENE, LAUNCH, DRAW, WAIT_BLANK, COPY, DISPLAY} state_t;
     state_t state;
@@ -26,6 +27,7 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
     wire done;
     logic [16:0] cursor, dest;
     logic writing;
+    logic stale;                     // the scene was withdrawn after the last launch
     assign frame_start = state == LAUNCH && scene_valid && !rst;
     // 45 lines x 800 pixels x 3.25 UI clocks = 117000 clocks of blanking.
     // Copy 76800 pixels plus one RAM read cycle. Keep the old image while drawing.
@@ -35,19 +37,26 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
         if (rst) begin
             state <= WAIT_SCENE;
             rendered <= 0;
+            current <= 0;
+            stale <= 0;
             displayed_yaw <= 0;
             writing <= 0;
             cursor <= 0;
-        end else case (state)
+        end else begin
+        case (state)
             WAIT_SCENE: if (scene_valid) begin
                 view_cfg <= requested;
                 state <= LAUNCH;
             end
-            LAUNCH: state <= DRAW;
+            LAUNCH: if (scene_valid) begin
+                stale <= 0;
+                state <= DRAW;
+            end else state <= WAIT_SCENE;
             DRAW: if (done) begin
                 if (LIVE) state <= WAIT_BLANK;
                 else begin
                     rendered <= 1;
+                    current <= 1;
                     state <= DISPLAY;
                 end
             end
@@ -59,12 +68,18 @@ module scene_vga #(parameter bit LIVE=0, parameter integer HEIGHT=1300) (
                 if (cursor == 76799) begin
                     displayed_yaw <= view_cfg[5:0];
                     rendered <= 1;
+                    current <= !stale;
                     state <= DISPLAY;
                 end else cursor <= cursor + 1'b1;
             end
-            DISPLAY: if (LIVE && requested != view_cfg) state <= WAIT_SCENE;
+            DISPLAY: if (LIVE && (stale || requested != view_cfg)) state <= WAIT_SCENE;
             default: state <= WAIT_SCENE;
         endcase
+        if (LIVE && !scene_valid) begin
+            stale <= 1;
+            current <= 0;
+        end
+        end
     end
 
     wire signed [15:0] sy, cy, sp, cp;

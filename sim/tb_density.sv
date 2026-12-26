@@ -12,7 +12,7 @@ module tb_density;
     wire req, we, scene_valid, rejected, valid, last;
     integer writes, reads;
     scene_prepare #(.LIMIT(LIMIT), .REQUIRE_SPAWN(0)) dut (
-        .clk, .rst, .start, .count, .req, .we, .addr, .wdata,
+        .clk, .rst, .start, .withdraw(1'b0), .count, .req, .we, .addr, .wdata,
         .ack(req), .rdata({42'd0,addr}), .grid_addr(14'd0), .occupied(),
         .scene_valid, .rejected, .display_count, .frame_start,
         .ready(1'b1), .valid, .last, .data);
@@ -41,7 +41,7 @@ module tb_density;
     wire all_req, all_we, all_valid, all_last, all_ready;
     integer all_reads;
     scene_prepare #(.REQUIRE_SPAWN(0), .DIRECT(1)) direct (
-        .clk, .rst, .start, .count(22'(ALL)), .req(all_req), .we(all_we), .addr(all_addr), .wdata(),
+        .clk, .rst, .start, .withdraw(1'b0), .count(22'(ALL)), .req(all_req), .we(all_we), .addr(all_addr), .wdata(),
         .ack(all_req), .rdata({42'd0,all_addr}), .grid_addr(14'd0), .occupied(),
         .scene_valid(all_ready), .rejected(), .display_count(all_count), .frame_start(all_ready && all_reads==0),
         .ready(1'b1), .valid(all_valid), .last(all_last), .data(all_data));

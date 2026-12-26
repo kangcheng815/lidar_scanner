@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from gen_scan_table import one_way, write_table
 from ld14p_model import parse_stream
-from scene_model import project
+from board_model import calibration, project
 from pointcloud import pack_points, read_mem, rgb444_to_rgb8, write_png, unpack_points
 from game_model import render
 from range_model import process_plane
@@ -57,14 +57,15 @@ def vectors():
                 continue
             plane.append((theta, distance, intensity))
         filtered, previous = process_plane(plane, previous)
-        for theta, distance, intensity in filtered:
-            x, y, z = project((27000 + theta) % 36000, distance, s, c)
+        theta, distance, _ = np.array(filtered).T
+        for (x, y, z), (_, distance, intensity) in zip(project(theta, distance, c, s, True, calibration()).tolist(), filtered):
             if all(-32768 <= v <= 32767 for v in (x, y, z)):
                 words.append(((x & 65535) << 48) | ((y & 65535) << 32) |
                              ((z & 65535) << 16) | (distance & 0xfff0) | (intensity >> 4))
         assert swept >= 36000*REVS
     Path("expected.hex").write_text("".join(f"{w:016x}\n" for w in words))
-    Path("count.svh").write_text(f"localparam int N={len(words)}, REVS={REVS}, PACKETS={PACKETS};\n")
+    Path("count.svh").write_text(f"localparam int N={len(words)}, REVS={REVS}, PACKETS={PACKETS};\n"
+                                 "localparam int " + ", ".join(f"{k}={v}" for k, v in calibration().items()) + ";\n")
     print("Reference points:", len(words))
 
 

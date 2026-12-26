@@ -94,6 +94,7 @@ module top_motor #(
     wire [3:0] coil;
     wire       moving;
     stepper_ctrl #(.CLK_HZ(CLK_HZ), .SPR(SPR)) u_step (
+        .rewind(1'b0), .away(),
         .clk(clk), .rst(rst), .en(sw[0]), .speed(sw[2:1]),
         .jog_fwd(jog_fwd), .jog_rev(jog_rev),
         .go(b_c && !sw[13]), .target(tgt_steps),

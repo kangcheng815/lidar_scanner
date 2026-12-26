@@ -22,8 +22,10 @@ if {$mock} {
 }
 if {$live} {
     set_property verilog_define [expr {$fine ? "LIVE_BOARD FINE_SCAN" : "LIVE_BOARD"}] [current_fileset]
-    add_files [list $root/data/live.mem $root/data/live_fine.mem $root/data/sin1024.mem]
-    add_files -fileset constrs_1 $root/constr/live_keyboard.xdc
+    add_files [list $root/data/live.mem $root/data/live_fine.mem $root/data/sin1024.mem \
+                    $root/data/ld14p_shift.mem $root/data/sin8192.mem]
+    add_files [list $root/rtl/bin2bcd16.v $root/rtl/seg7_driver.v]
+    add_files -fileset constrs_1 [list $root/constr/live_keyboard.xdc $root/constr/live_display.xdc]
 }
 if {$mock || $live} {
     add_files [list $root/rtl/mock/scene_vga.sv $root/rtl/mock/lidar_monitor.sv $root/data/splat_span.mem \

@@ -14,7 +14,7 @@ For the proposed OV7670 integration, see the [camera coverage, calibration and F
 
 [FPGA range filtering and test results](docs/post-processing.md)
 
-**Ready to scan the room?** Follow the [live VGA guide](docs/live-board.md). Load `build/out_live/viewer/room_filtered_200.bit` for a one-way 200° scan at 0.5° intervals and first-person point-cloud view. At the start, the single tab points down, the double tabs point up and the protruding turret faces forward. Plug a keyboard into J5 and use the arrows to look around, F to mark forward, Space to face forward and B to look behind.
+**Ready to scan the room?** Follow the [live VGA guide](docs/live-board.md). Load `build/out_live/viewer/room_filtered_200.bit` for a one-way 200° scan at 0.5° intervals and first-person point-cloud view. At the start, the single tab points down, the double tabs point up and the protruding turret faces forward. Plug a keyboard into J5 and use the arrows to look around, F to mark forward, Space to face forward and B to look behind. Up to four scans from different places and heights are aligned and shown together; see the [multi-station guide](docs/two-heights.md).
 
 **Testing before the motor and LiDAR are mounted together?** Follow the [mock board guide](docs/mock-board.md). The FPGA replays synthetic UART packets, drives the stepper and renders the processed scene on VGA. A separate receiver checks the physical LiDAR on JD1.
 
@@ -78,6 +78,11 @@ See the [scanner guide](docs/scanner.md) for wiring, calibration assumptions, si
 | `ld14p_capture.py` | Records, views and replays data from a real LD14P |
 | `merge_2d.py` | Merges flat 2D scans from several floor positions and estimates placement error |
 | `scan3d_hand.py` | Builds a 3D point cloud from a sideways LiDAR turned by hand |
+| `scan_log.py` | Reads the board's USB recordings and splits them into scans and stations |
+| `merge_heights.py`, `align_scans.py` | Merge and align recorded scans on the PC |
+| `board_model.py` | Bit-exact replay of what the board does with a recording, up to four scans |
+| `height_model.py`, `pose_model.py` | Integer models of the levelling and of the search for position and heading |
+| `gen_shift_table.py`, `gen_sine_table.py` | Generate the LiDAR angle and fine sine tables |
 
 Each script that takes options describes them in its header and `--help`.
 
@@ -173,7 +178,7 @@ powershell -ExecutionPolicy Bypass -File sim\run_camera_sim.ps1
 
 | 測試 | 內容 |
 |---|---|
-| `cam_sccb` | `ov7670_init` + `sccb_master`：匯流排協定與 SIOC / SIOD 時序、讀 PID / VER、32 筆暫存器寫入逐筆比對、彩條模式重新初始化、未接相機時回報 NACK |
+| `cam_sccb` | `ov7670_init` + `sccb_master`：匯流排協定與 SIOC / SIOD 時序、讀 PID / VER、160 筆暫存器寫入逐筆比對、彩條模式重新初始化、未接相機時回報 NACK |
 | `cam_dvp` | `dvp_rx` + `cam_frame_buf`：重置後的殘缺幀要忽略、好幀逐像素比對、偵測 6 種壞幀（行太短、奇數 byte、行太長、少一行、多一行、行中途出現 VSYNC），之後要能恢復 |
 | `cam_top` | `top_camera` 整體：初始化、擷取兩幀、跨時脈的統計值、七段顯示內容、SW0 重新初始化。擷取到的畫面存成 `sim/out/cam_top.ppm` |
 
@@ -217,6 +222,9 @@ vivado -mode batch -source program_camera.tcl
 | CPU_RESETN | 全部重置，相機的 RESET 腳也一起拉低 |
 | BTNC | 重新執行 SCCB 初始化 |
 | SW0 | 彩條測試圖（切換時自動重新初始化） |
+| SW1 | VGA 改顯示 FPGA 自己產生的彩條（不經過相機），用來檢查 VGA 線與螢幕 |
+| SW2 | 七段顯示器改顯示相機送出的原始 byte：第 120 行兩條彩條中央的像素，各 4 位 16 進位（先收到的 byte 在前） |
+| SW4:3 | SW2 打開時選擇哪兩條彩條：00 = 第 1、2 條，01 = 第 3、4 條，10 = 第 5、6 條，11 = 第 7、8 條 |
 | SW15:14 | 右邊三位數顯示的內容（見下表） |
 
 **七段顯示器**（16 進位）：`[PID].[VER].[狀態].[三位數]`
@@ -245,7 +253,7 @@ vivado -mode batch -source program_camera.tcl
 
 ### 尚未驗證
 
-- **暫存器表**取自常見的公開設定，尚未在我們的模組上實測。
+- **暫存器表**取自常見的公開設定與 Linux 驅動的預設值。彩條已在我們的模組上確認正確，實景顏色尚未確認。
 - **PCLK 輸入延遲**在 `constr/nexys_a7_camera.xdc` 中是暫定值（15 ns / 0 ns），應換成資料手冊或實測值。
 - **壞幀處理**：壞幀仍會寫進畫面緩衝，只是被計數，因此畫面可能短暫出現錯誤。這是上板測試用的設計，不是最終的 DDR2 存取路徑。
 
